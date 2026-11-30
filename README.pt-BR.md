@@ -10,7 +10,7 @@ React + TypeScript (PWA) · Postgres/Supabase com RLS · Edge Functions em Deno 
   <img src="docs/imagens/plano-semana.png" alt="Plano semanal: objetivos do ciclo no alto e quadro Backlog, A fazer, Fazendo e Feito" width="860">
 </p>
 
-> Vitrine pública. O desenvolvimento acontece num repositório privado desde 16/11/2026 (24 commits até esta atualização); aqui ficam o código, os documentos de decisão e as telas, sem o conteúdo pessoal.
+> Vitrine pública. O desenvolvimento acontece num repositório privado desde 16/11/2026 (25 commits até esta atualização); aqui ficam o código, os documentos de decisão e as telas, sem o conteúdo pessoal.
 
 ## O problema
 
@@ -75,7 +75,7 @@ No celular, o app é instalável (PWA), com abas no rodapé e uma coluna por vez
 
 - 14 migrations numeradas, sem ORM: 22 tabelas, 10 views, 37 funções e 12 gatilhos.
 - Toda tabela tem row-level security; sem login, a API não lê nada.
-- Exemplos de regra: no máximo 2 áreas em foco e 2 objetivos por área, no máximo 3 tarefas em "Fazendo", tarefa com dia no passado volta para o mapa em vez de virar "atrasada", e a capacidade da semana é a soma dos blocos reservados ao ciclo (mantida por gatilho).
+- Exemplos de regra: no máximo 2 áreas em foco e 2 objetivos por área, mais de 3 tarefas em "Fazendo" deixa a coluna em vermelho em vez de travar, tarefa com dia no passado volta para o mapa em vez de virar "atrasada", e a capacidade da semana é a soma dos blocos reservados ao ciclo (mantida por gatilho).
 - `conferir_ciclo()` devolve cada regra do Sistema com valor, limite e se está dentro: a tela de conferência só desenha o resultado.
 
 **Uma camada semântica para pessoas e para a IA.** As mesmas views que a tela usa alimentam o assistente: `revisao_da_semana()` devolve a semana inteira em JSON, e a meta semanal de um hábito tem uma única definição (`v_habito_registro`), usada por todos.

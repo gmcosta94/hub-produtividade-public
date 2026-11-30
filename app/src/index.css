@@ -4341,3 +4341,35 @@ h3.titulo-bloco,
 .folha .acoes {
   flex-wrap: wrap;
 }
+
+/* Fazendo acima do limite combinado (fazendo_max): não trava, mas fica em vermelho. */
+.coluna-da-semana.sobrecarregada {
+  background: color-mix(in srgb, var(--alerta) 14%, var(--cartao));
+  box-shadow: inset 0 0 0 2px var(--alerta);
+}
+
+.coluna-da-semana.sobrecarregada .cabeca-da-coluna,
+.coluna-da-semana.sobrecarregada .cabeca-da-coluna small {
+  color: var(--alerta);
+  font-weight: 700;
+}
+
+.aviso-de-sobrecarga {
+  margin: -4px 0 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--alerta);
+  color: var(--cartao);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.segmentos button.sobrecarga {
+  color: var(--alerta);
+  font-weight: 700;
+}
+
+.segmentos button.sobrecarga.ativo {
+  background: var(--alerta);
+  color: var(--cartao);
+}

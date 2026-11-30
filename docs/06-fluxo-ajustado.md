@@ -150,6 +150,15 @@ hábito" já na área), projetos e tarefas sem projeto, e notas do outro.
   neutro ("na meta em 8 de 11 semanas"); não há sequência nem contador de
   falhas.
 
+## Fazendo sem trava (30/11/2026)
+
+Migração `20261130000016_fazendo_sem_trava.sql`: `arrumar_tarefa` deixa de
+recusar a tarefa além de `fazendo_max`. O parâmetro vira a recomendação: com
+mais tarefas em Fazendo do que ele, o quadro da semana pinta a coluna (e a aba,
+no celular) de vermelho, mostra "4 de 3" e sugere pausar uma (de volta para A
+fazer) ou terminar antes de puxar outra. O limite de tarefas por dia continua
+sendo trava.
+
 ## Próximas fases
 
 2. ~~Plano semanal com quadro~~ (feito em 20/11/2026, ver abaixo). Falta

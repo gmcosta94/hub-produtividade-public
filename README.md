@@ -12,7 +12,7 @@ React + TypeScript (PWA) · Postgres/Supabase with RLS · Deno Edge Functions ·
 
 <sub>The app's interface is in Portuguese. All screens use fictional data.</sub>
 
-> Public showcase. Development happens in a private repository since November 16, 2026 (24 commits as of this update); this one holds the code, the decision documents and the screens, without personal content.
+> Public showcase. Development happens in a private repository since November 16, 2026 (25 commits as of this update); this one holds the code, the decision documents and the screens, without personal content.
 
 ## The problem
 
@@ -77,7 +77,7 @@ On mobile, the app is installable (PWA), with a bottom tab bar and one column at
 
 - 14 numbered migrations, no ORM: 22 tables, 10 views, 37 functions and 12 triggers.
 - Every table has row-level security; without a login, the API reads nothing.
-- Examples of rules: at most 2 areas in focus and 2 goals per area, at most 3 tasks in "Doing", a task whose day has passed goes back to the map instead of becoming "overdue", and the week's capacity is the sum of the blocks reserved for the cycle (kept in sync by a trigger).
+- Examples of rules: at most 2 areas in focus and 2 goals per area, more than 3 tasks in "Doing" turns the column red instead of being blocked, a task whose day has passed goes back to the map instead of becoming "overdue", and the week's capacity is the sum of the blocks reserved for the cycle (kept in sync by a trigger).
 - `conferir_ciclo()` returns every System rule with its value, its limit and whether it holds: the check screen only draws the result.
 
 **One semantic layer for people and for the AI.** The same views the screens use feed the assistant: `revisao_da_semana()` returns the whole week as JSON, and a habit's weekly goal has a single definition (`v_habito_registro`), used everywhere.

@@ -185,6 +185,10 @@ export function QuadroDaSemana({
     () => supabase.from('tarefa').select('id').eq('estado', 'entrada'),
     [versao],
   )
+  // Fazendo não trava: acima do limite combinado a coluna fica em vermelho.
+  const limiteDoFazendo = useConsulta<{ valor: number } | null>(() =>
+    supabase.from('parametro').select('valor').eq('chave', 'fazendo_max').maybeSingle(),
+  )
   const [editando, setEditando] = useState<Tarefa | Omit<PedidoDeTarefa, 'n'> | null>(null)
   const [aba, setAba] = useState<Coluna>('afazer')
   const [arrastando, setArrastando] = useState<number | null>(null)
@@ -202,6 +206,9 @@ export function QuadroDaSemana({
 
   const todas = [...(backlog.dados ?? []), ...(daSemana.dados ?? [])]
   const porColuna = (c: Coluna) => todas.filter((t) => colunaDa(t, inicio) === c)
+  const limite = limiteDoFazendo.dados ? Number(limiteDoFazendo.dados.valor) : null
+  const emAndamento = porColuna('fazendo').length
+  const sobrecarga = limite !== null && emAndamento > limite
 
   function recarregar() {
     backlog.recarregar()
@@ -240,7 +247,10 @@ export function QuadroDaSemana({
             type="button"
             role="tab"
             aria-selected={aba === c.id}
-            className={aba === c.id ? 'ativo' : undefined}
+            className={
+              [aba === c.id && 'ativo', c.id === 'fazendo' && sobrecarga && 'sobrecarga'].filter(Boolean).join(' ') ||
+              undefined
+            }
             onClick={() => setAba(c.id)}
           >
             {c.nome} {porColuna(c.id).length}
@@ -258,14 +268,25 @@ export function QuadroDaSemana({
         {COLUNAS.map((c) => (
           <section
             key={c.id}
-            className={`coluna-da-semana${aba === c.id ? ' ativa' : ''}${arrastando !== null ? ' recebe' : ''}`}
+            className={`coluna-da-semana${aba === c.id ? ' ativa' : ''}${arrastando !== null ? ' recebe' : ''}${
+              c.id === 'fazendo' && sobrecarga ? ' sobrecarregada' : ''
+            }`}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => soltar(e, c.id)}
           >
             <h3 className="cabeca-da-coluna">
-              {c.nome}
-              <small>{porColuna(c.id).length}</small>
+              {c.id === 'fazendo' && sobrecarga ? `${c.nome}: sobrecarga` : c.nome}
+              <small>
+                {c.id === 'fazendo' && limite !== null
+                  ? `${porColuna(c.id).length} de ${limite}`
+                  : porColuna(c.id).length}
+              </small>
             </h3>
+            {c.id === 'fazendo' && sobrecarga && (
+              <p className="aviso-de-sobrecarga" role="status">
+                Acima das {limite} combinadas. Pause uma (de volta para A fazer) ou termine antes de puxar outra.
+              </p>
+            )}
             {avisoDaEntrada && c.id === 'backlog' && (entrada.dados ?? []).length > 0 && (
               <p className="ajuda">
                 {(entrada.dados ?? []).length} na entrada para decidir.{' '}
