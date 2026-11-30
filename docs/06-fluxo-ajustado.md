@@ -159,6 +159,16 @@ no celular) de vermelho, mostra "4 de 3" e sugere pausar uma (de volta para A
 fazer) ou terminar antes de puxar outra. O limite de tarefas por dia continua
 sendo trava.
 
+## Projetos sem trava (30/11/2026)
+
+Migração `20261130000017_projetos_sem_trava.sql`: os limites de projetos
+ativos deixam de recusar e viram aviso no quadro de projetos, como Fazendo.
+Pessoais acima de `projetos_ativos_max` (3) ou um cliente acima de
+`projetos_por_cliente_max` (2) deixam a coluna Ativos em vermelho, com a frente
+em excesso escrita no aviso e a etiqueta do cliente em vermelho nos cartões. O
+total acima de `projetos_total_max` (7, novo) deixa a coluna em amarelo. Os
+três ficam em Sistema › Limites em números.
+
 ## Próximas fases
 
 2. ~~Plano semanal com quadro~~ (feito em 20/11/2026, ver abaixo). Falta

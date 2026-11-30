@@ -79,7 +79,8 @@ export function Sistema({ textoId, ir }: { textoId?: number; ir: Ir }) {
         <section className="bloco coluna fixa">
           <h2 className="titulo-bloco">Limites em números</h2>
           <p className="ajuda">
-            O banco aplica estes números: quando um limite é atingido, o hub recusa em vez de aceitar mais.
+            O banco aplica estes números. A maioria trava: atingido o limite, o hub recusa em vez de aceitar mais. Os de
+            Fazendo e de projetos ativos só avisam: o quadro fica vermelho (ou amarelo, no total de projetos).
           </p>
           <ul className="lista">
             {(parametros.dados ?? []).map((p) => (

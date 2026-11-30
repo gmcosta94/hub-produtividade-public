@@ -185,7 +185,7 @@ export const ELOS: Record<IdDoElo, Elo> = {
     id: 'projetos',
     nome: 'Projetos',
     titulo: 'Projetos',
-    faz: 'Um resultado com fim, de uma área. Os projetos ficam num quadro: Algum dia, Ativos e Concluídos. O limite de ativos vale por frente: os pessoais juntos e cada cliente do trabalho separado. Projeto ativo sem tarefa na semana fica marcado: falta a próxima ação.',
+    faz: 'Um resultado com fim, de uma área. Os projetos ficam num quadro: Algum dia, Ativos e Concluídos. Os limites de ativos valem por frente (os pessoais juntos e cada cliente do trabalho separado) e no total. Não travam: acima deles o quadro fica vermelho (frente) ou amarelo (total), pedindo para pausar ou concluir um. Projeto ativo sem tarefa na semana fica marcado: falta a próxima ação.',
     bases: ['Tiago Forte: o P do PARA; projeto tem fim, área não.'],
     ligacoes: [
       { com: 'ciclo', como: 'serve a um objetivo do ciclo' },
@@ -193,7 +193,7 @@ export const ELOS: Record<IdDoElo, Elo> = {
       { com: 'notas', como: 'reúne as notas do projeto' },
     ],
     voce: 'O que vira projeto e como se sabe que acabou.',
-    parametros: ['projetos_ativos_max', 'projetos_por_cliente_max'],
+    parametros: ['projetos_ativos_max', 'projetos_por_cliente_max', 'projetos_total_max'],
     textos: [],
     tela: 'tarefas',
   },

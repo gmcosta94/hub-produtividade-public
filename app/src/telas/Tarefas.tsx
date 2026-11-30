@@ -261,7 +261,10 @@ function QuadroDeProjetos({
   aoMudar: () => void
 }) {
   const parametros = useConsulta<Parametro[]>(() =>
-    supabase.from('parametro').select('chave, valor').in('chave', ['projetos_ativos_max', 'projetos_por_cliente_max']),
+    supabase
+      .from('parametro')
+      .select('chave, valor')
+      .in('chave', ['projetos_ativos_max', 'projetos_por_cliente_max', 'projetos_total_max']),
   )
   const [arrastando, setArrastando] = useState<number | null>(null)
   const [novo, setNovo] = useState<ColunaDeProjeto | null>(null)
@@ -271,8 +274,20 @@ function QuadroDeProjetos({
     Number((parametros.dados ?? []).find((x) => x.chave === chave)?.valor ?? padrao)
   const porColuna = (c: ColunaDeProjeto) => projetos.filter((x) => colunaDoProjeto(x) === c)
   const ativos = porColuna('ativo')
-  const frentes = new Map<string, number>()
-  for (const x of ativos) frentes.set(x.cliente ?? '', (frentes.get(x.cliente ?? '') ?? 0) + 1)
+  // Frentes de trabalho: os pessoais juntos ('') e cada cliente (sem diferença de maiúsculas).
+  const frentes = new Map<string, { nome: string; n: number }>()
+  for (const x of ativos) {
+    const chave = (x.cliente ?? '').toLowerCase()
+    const f = frentes.get(chave) ?? { nome: x.cliente ?? 'Pessoais', n: 0 }
+    f.n++
+    frentes.set(chave, f)
+  }
+  // Os limites não travam (o banco aceita): acima deles o quadro avisa.
+  const limiteDa = (chave: string) => (chave === '' ? p('projetos_ativos_max', 3) : p('projetos_por_cliente_max', 2))
+  const acima = [...frentes.entries()].filter(([chave, f]) => f.n > limiteDa(chave))
+  const clientesAcima = new Set(acima.map(([chave]) => chave))
+  const limiteTotal = p('projetos_total_max', 7)
+  const totalAcima = ativos.length > limiteTotal
 
   async function mover(projeto: Projeto, para: ColunaDeProjeto) {
     if (colunaDoProjeto(projeto) === para) return
@@ -294,11 +309,18 @@ function QuadroDeProjetos({
       <p className="ajuda">
         Ativos:{' '}
         {[
-          `pessoais ${frentes.get('') ?? 0} de ${p('projetos_ativos_max', 3)}`,
-          ...[...frentes.entries()]
-            .filter(([c]) => c !== '')
-            .map(([c, n]) => `${c} ${n} de ${p('projetos_por_cliente_max', 2)}`),
-        ].join(' · ')}
+          ['', frentes.get('') ?? { nome: 'Pessoais', n: 0 }] as const,
+          ...[...frentes.entries()].filter(([c]) => c !== ''),
+        ].map(([chave, f], i) => (
+          <span key={chave} className={clientesAcima.has(chave) ? 'frente-acima' : undefined}>
+            {i > 0 && ' · '}
+            {chave === '' ? 'pessoais' : f.nome} {f.n} de {limiteDa(chave)}
+          </span>
+        ))}
+        <span className={totalAcima ? 'total-acima' : undefined}>
+          {' '}
+          · total {ativos.length} de {limiteTotal}
+        </span>
         . Projeto ativo sem tarefa na semana fica marcado: falta a próxima ação.
       </p>
       {erro && (
@@ -313,14 +335,34 @@ function QuadroDeProjetos({
           return (
             <section
               key={c.id}
-              className={`coluna-da-semana coluna-de-projetos${arrastando !== null ? ' recebe' : ''}`}
+              className={`coluna-da-semana coluna-de-projetos${arrastando !== null ? ' recebe' : ''}${
+                c.id === 'ativo' && acima.length > 0
+                  ? ' sobrecarregada'
+                  : c.id === 'ativo' && totalAcima
+                    ? ' em-atencao'
+                    : ''
+              }`}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => soltar(e, c.id)}
             >
               <h3 className="cabeca-da-coluna">
-                {c.nome}
-                <small>{lista.length}</small>
+                {c.id === 'ativo' && acima.length > 0 ? `${c.nome}: sobrecarga` : c.nome}
+                <small>{c.id === 'ativo' ? `${lista.length} de ${limiteTotal}` : lista.length}</small>
               </h3>
+              {c.id === 'ativo' && acima.length > 0 && (
+                <p className="aviso-de-sobrecarga" role="status">
+                  {acima
+                    .map(([chave, f]) => `${chave === '' ? 'Pessoais' : f.nome}: ${f.n} de ${limiteDa(chave)}`)
+                    .join(' · ')}
+                  . Pause ou conclua um projeto dessa frente antes de ativar outro.
+                </p>
+              )}
+              {c.id === 'ativo' && totalAcima && (
+                <p className="aviso-de-atencao" role="status">
+                  {ativos.length} ativos no total, acima dos {limiteTotal}. Vale pausar algum para não espalhar a
+                  atenção.
+                </p>
+              )}
               {recolhida ? (
                 lista.length > 0 && (
                   <button type="button" className="link" onClick={() => setVerConcluidos(true)}>
@@ -344,7 +386,17 @@ function QuadroDeProjetos({
                         onClick={() => ir({ tela: 'tarefas', id: x.id })}
                       >
                         <span className="titulo-da-tarefa">
-                          {x.cliente && <small className="chip neutro">{x.cliente}</small>}
+                          {x.cliente && (
+                            <small
+                              className={
+                                x.estado === 'ativo' && clientesAcima.has(x.cliente.toLowerCase())
+                                  ? 'chip excesso'
+                                  : 'chip neutro'
+                              }
+                            >
+                              {x.cliente}
+                            </small>
+                          )}
                           {x.nome}
                         </span>
                         <small>
