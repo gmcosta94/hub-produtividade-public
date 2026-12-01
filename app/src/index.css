@@ -4414,3 +4414,381 @@ h3.titulo-bloco,
   background: var(--alerta);
   color: var(--cartao);
 }
+
+/* ══ Prioridade das tarefas ═══════════════════════════════════════════ */
+.chip.prioridade,
+.lista .item small.chip.prioridade,
+.cartao-da-tarefa .titulo-da-tarefa .chip.prioridade {
+  display: inline-block;
+  margin: 0 6px 0 0;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  vertical-align: 1px;
+}
+
+.chip.prioridade-alta,
+.lista .item small.chip.prioridade-alta {
+  background: color-mix(in srgb, var(--alerta) 16%, var(--cartao));
+  color: var(--alerta);
+}
+
+.chip.prioridade-media,
+.lista .item small.chip.prioridade-media {
+  background: var(--ambar-leve);
+  color: var(--ambar-tinta);
+}
+
+.chip.prioridade-baixa,
+.lista .item small.chip.prioridade-baixa {
+  background: var(--controle);
+  color: var(--suave);
+}
+
+.campo-com-rotulo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.campo-com-rotulo .rotulo {
+  font-size: 0.875rem;
+}
+
+.escolher-prioridade button.ativo.prioridade-alta {
+  background: var(--alerta);
+  color: var(--sobre-destaque);
+}
+
+.escolher-prioridade button.ativo.prioridade-media {
+  background: var(--ambar);
+  color: #1a1d21;
+}
+
+.escolher-prioridade button.ativo.prioridade-baixa {
+  background: var(--suave);
+  color: var(--sobre-destaque);
+}
+
+/* ══ Quadro: cinco colunas, com o backlog numa faixa no alto ══════════ */
+.colunas-da-tarefa button {
+  font-size: 0.875rem;
+}
+
+.ajuda.pequena {
+  margin: 0 0 8px;
+  font-size: 0.75rem;
+}
+
+.recolher-backlog {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.recolher-backlog span {
+  color: var(--suave);
+  font-size: 0.75rem;
+}
+
+/* No celular as colunas viram abas: o recolher não se aplica. */
+@media (max-width: 1023px) {
+  .recolher-backlog span {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .quadro-da-semana {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .coluna-da-semana.coluna-backlog {
+    grid-column: 1 / -1;
+  }
+
+  .coluna-backlog .cartoes-da-coluna {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+
+  .coluna-backlog .nova-na-coluna {
+    max-width: 420px;
+  }
+
+  .coluna-backlog.recolhida .cabeca-da-coluna {
+    margin-bottom: 0;
+  }
+
+  .coluna-backlog.recolhida > :not(.cabeca-da-coluna) {
+    display: none;
+  }
+}
+
+/* Abas do quadro no celular: cinco cabem com letra menor. */
+.quadro-da-semana-inteiro > .segmentos button {
+  padding: 8px 2px;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+/* ══ Blocos do dia (time-blocking) ════════════════════════════════════ */
+.cabeca-dos-blocos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cabeca-dos-blocos .titulo-bloco small {
+  color: var(--suave);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.segmentos.pequenos {
+  flex: none;
+  padding: 3px;
+}
+
+.segmentos.pequenos button {
+  padding: 4px 12px;
+  font-size: 0.8125rem;
+}
+
+.blocos-vazios {
+  margin-top: 8px;
+  padding: 14px;
+  border: 1px dashed var(--anel);
+  border-radius: 14px;
+}
+
+.blocos-vazios .ajuda {
+  margin-top: 0;
+}
+
+.linha-do-tempo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bloco-de-tempo {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 10px;
+  border-radius: 12px;
+  background: var(--cartao);
+  box-shadow: inset 4px 0 0 var(--cor-do-bloco);
+}
+
+.bloco-de-tempo .horario,
+.intervalo-livre .horario {
+  display: flex;
+  flex-direction: column;
+  padding-left: 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bloco-de-tempo .horario small {
+  color: var(--suave);
+  font-weight: 400;
+  font-size: 0.75rem;
+}
+
+.corpo-do-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nome-do-bloco {
+  overflow-wrap: anywhere;
+}
+
+.corpo-do-bloco small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--suave);
+  font-size: 0.75rem;
+}
+
+.bloco-de-tempo .marcar-tarefa {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--anel);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sobre-destaque);
+}
+
+.bloco-de-tempo .marcar-tarefa.feita {
+  background: var(--destaque);
+  border-color: var(--destaque);
+}
+
+/* Agora: o bloco em curso ganha o anel do grupo; os que passaram ficam leves. */
+.bloco-de-tempo.agora {
+  box-shadow:
+    inset 4px 0 0 var(--cor-do-bloco),
+    0 0 0 2px var(--destaque);
+}
+
+.bloco-de-tempo.agora .horario::after {
+  content: 'agora';
+  margin-top: 2px;
+  color: var(--destaque);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.bloco-de-tempo.passado {
+  opacity: 0.6;
+}
+
+.intervalo-livre button {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 12px 4px 10px;
+  border: 1px dashed var(--linha);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--suave);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.intervalo-livre .horario {
+  font-weight: 400;
+  font-size: 0.75rem;
+}
+
+.intervalo-livre .mais {
+  font-size: 1rem;
+}
+
+.intervalo-livre button:hover {
+  border-color: var(--anel);
+  color: var(--texto);
+}
+
+.intervalo-livre.agora button {
+  border-color: var(--destaque);
+  color: var(--destaque);
+}
+
+.intervalo-livre.passado {
+  opacity: 0.6;
+}
+
+.pe-dos-blocos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+
+.pe-dos-blocos .ajuda {
+  margin: 0;
+}
+
+.plano-original {
+  margin-top: 10px;
+  color: var(--suave);
+  font-size: 0.8125rem;
+}
+
+.plano-original summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.plano-original ol {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plano-original li {
+  display: flex;
+  gap: 10px;
+  padding: 3px 0;
+}
+
+.plano-original .horario {
+  flex: none;
+  width: 92px;
+  font-variant-numeric: tabular-nums;
+}
+
+.horario-do-bloco {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.duracoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.duracoes .chip-botao {
+  border: 1px solid var(--linha);
+  background: var(--controle);
+  cursor: pointer;
+}
+
+.duracoes .chip-botao.ativo {
+  background: var(--destaque);
+  border-color: var(--destaque);
+  color: var(--sobre-destaque);
+}
+
+.ajuda.pequena.dica-do-plano {
+  margin: 8px 0 0;
+}
+
+.cabeca-dos-blocos .titulo-bloco small {
+  white-space: nowrap;
+}

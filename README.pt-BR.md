@@ -10,7 +10,7 @@ React + TypeScript (PWA) · Postgres/Supabase com RLS · Edge Functions em Deno 
   <img src="docs/imagens/plano-semana.png" alt="Plano semanal: objetivos do ciclo no alto e quadro Backlog, A fazer, Fazendo e Feito" width="860">
 </p>
 
-> Vitrine pública. O desenvolvimento acontece num repositório privado desde 16/11/2026 (26 commits até esta atualização); aqui ficam o código, os documentos de decisão e as telas, sem o conteúdo pessoal.
+> Vitrine pública. O desenvolvimento acontece num repositório privado desde 16/11/2026 (27 commits até esta atualização); aqui ficam o código, os documentos de decisão e as telas, sem o conteúdo pessoal.
 
 ## O problema
 
@@ -140,4 +140,4 @@ O app abre em `http://localhost:5174`, apontando para o banco local, com um usu�
 
 ## Estado
 
-Em uso e em construção. Próximos passos: blocos de tempo no dia saindo da semana base, sessões de foco ligadas às tarefas e revisões amarradas (fim do dia, sexta e fim do ciclo) com o assistente.
+Em uso e em construção. Próximos passos: sessões de foco ligadas às tarefas e revisões amarradas (fim do dia, sexta e fim do ciclo) com o assistente.

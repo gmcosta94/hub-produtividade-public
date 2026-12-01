@@ -119,7 +119,7 @@ export const ELOS: Record<IdDoElo, Elo> = {
     id: 'semana',
     nome: 'Semana',
     titulo: 'Plano semanal',
-    faz: 'Começa lembrando os objetivos do ciclo e monta a semana num quadro: Backlog, A fazer, Fazendo e Feito. O que sobra volta ao Backlog. A revisão de sexta fecha a semana e alimenta a seguinte.',
+    faz: 'Começa lembrando os objetivos do ciclo e monta a semana num quadro: Backlog, A fazer, Fazendo, Em revisão e Feito. Em revisão é o que saiu das suas mãos (espera retorno) e não conta no limite de Fazendo. Cada tarefa pode ter prioridade alta, média ou baixa. O que sobra volta ao Backlog. A revisão de sexta fecha a semana e alimenta a seguinte.',
     bases: ['Cal Newport: o plano semanal como ponte entre o ciclo e o dia.'],
     ligacoes: [
       { com: 'ciclo', como: 'puxa os objetivos e a única coisa' },
@@ -135,10 +135,11 @@ export const ELOS: Record<IdDoElo, Elo> = {
     id: 'dia',
     nome: 'Dia',
     titulo: 'Plano do dia',
-    faz: 'O tamanho do dia, a única coisa de hoje, os espaços de tarefa e os rituais de início e de fim. Hoje também mostra os hábitos do dia.',
+    faz: 'O tamanho do dia, a única coisa de hoje, os espaços de tarefa, os blocos de tempo e os rituais de início e de fim. Os blocos podem começar pela semana base e se ligar a tarefas; "Plano pronto" guarda a primeira versão, e o plano continua podendo mudar. Hoje também mostra os hábitos do dia.',
     bases: ['Gary Keller: a única coisa de hoje.', 'Cal Newport: o dia com começo e fim, e cada hora com um trabalho.'],
     ligacoes: [
-      { com: 'semana', como: 'sai da semana' },
+      { com: 'semana', como: 'sai da semana; os blocos começam pela semana base' },
+      { com: 'tarefas', como: 'um bloco pode atender a uma tarefa da semana' },
       { com: 'habitos', como: 'os hábitos aparecem em Hoje' },
       { com: 'foco', como: 'as sessões acontecem dentro do dia' },
     ],

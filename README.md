@@ -12,7 +12,7 @@ React + TypeScript (PWA) · Postgres/Supabase with RLS · Deno Edge Functions ·
 
 <sub>The app's interface is in Portuguese. All screens use fictional data.</sub>
 
-> Public showcase. Development happens in a private repository since November 16, 2026 (26 commits as of this update); this one holds the code, the decision documents and the screens, without personal content.
+> Public showcase. Development happens in a private repository since November 16, 2026 (27 commits as of this update); this one holds the code, the decision documents and the screens, without personal content.
 
 ## The problem
 
@@ -142,4 +142,4 @@ The app opens at `http://localhost:5174`, pointing to the local database, with a
 
 ## Status
 
-In use and under construction. Next steps: time blocks in the day drawn from the base week, focus sessions linked to tasks, and connected reviews (end of day, Friday and end of cycle) with the assistant.
+In use and under construction. Next steps: focus sessions linked to tasks, and connected reviews (end of day, Friday and end of cycle) with the assistant.

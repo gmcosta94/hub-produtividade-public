@@ -4,7 +4,8 @@ import { corDaArea } from '../lib/areas'
 import { Folha } from '../componentes/Folha'
 import { hoje, inicioDaSemana } from '../lib/datas'
 import { textoDoErro, useAreas, useConsulta, type Area, type Ir } from '../lib/dados'
-import { FolhaDaTarefa, NavegarSemana, QuadroDaSemana, type PedidoDeTarefa, type Tarefa } from './Semana'
+import { FolhaDaTarefa, NavegarSemana, QuadroDaSemana, type PedidoDeTarefa } from './Semana'
+import { CAMPOS_DA_TAREFA, colunaDa, type Tarefa } from '../lib/tarefas'
 import { useObjetivosDoCiclo, type ObjetivoDoCiclo } from '../lib/objetivos'
 
 type EstadoDoProjeto = 'algum_dia' | 'ativo' | 'pausado' | 'concluido'
@@ -35,8 +36,7 @@ const COLUNAS_DE_PROJETO: { id: ColunaDeProjeto; nome: string; ajuda: string }[]
   { id: 'ativo', nome: 'Ativos', ajuda: 'O compromisso de agora.' },
   { id: 'concluido', nome: 'Concluídos', ajuda: 'O arquivo.' },
 ]
-const CAMPOS =
-  'id, titulo, detalhe, estado, area_id, area, projeto_id, projeto, dia, semana, objetivo_id, objetivo, em_andamento, cliente'
+const CAMPOS = CAMPOS_DA_TAREFA
 const colunaDoProjeto = (p: Projeto): ColunaDeProjeto =>
   p.estado === 'ativo' ? 'ativo' : p.estado === 'concluido' ? 'concluido' : 'algum_dia'
 
@@ -562,9 +562,11 @@ function PaginaDoProjeto({
     t.estado === 'entrada'
       ? 'na entrada'
       : t.semana === semana
-        ? t.em_andamento
-          ? 'fazendo'
-          : 'nesta semana'
+        ? t.em_revisao
+          ? 'em revisão'
+          : t.em_andamento
+            ? 'fazendo'
+            : 'nesta semana'
         : t.semana
           ? 'ficou de semana anterior'
           : 'no backlog'
@@ -681,17 +683,7 @@ function PaginaDoProjeto({
           key={'id' in editando ? editando.id : 'nova'}
           inicio={semana}
           tarefa={'id' in editando ? editando : null}
-          colunaInicial={
-            'id' in editando
-              ? editando.estado === 'feita'
-                ? 'feito'
-                : editando.semana === semana
-                  ? editando.em_andamento
-                    ? 'fazendo'
-                    : 'afazer'
-                  : 'backlog'
-              : editando.coluna
-          }
+          colunaInicial={'id' in editando ? colunaDa(editando, semana) : editando.coluna}
           objetivoInicial={'id' in editando ? editando.objetivo_id : null}
           projetoInicial={projeto.id}
           objetivos={objetivos}

@@ -169,11 +169,42 @@ em excesso escrita no aviso e a etiqueta do cliente em vermelho nos cartões. O
 total acima de `projetos_total_max` (7, novo) deixa a coluna em amarelo. Os
 três ficam em Sistema › Limites em números.
 
+## Blocos do dia, Em revisão e prioridade (30/11/2026)
+
+Migração `20261130000018_blocos_do_dia.sql`.
+
+**Blocos do dia (time-blocking).** Tabela `bloco` (data, início, fim, nome,
+tarefa e área opcionais) e view `v_bloco`. Em Hoje, o cartão "Blocos do dia"
+mostra a linha do tempo de hoje ou de amanhã (para planejar no fim do
+expediente), com o tempo livre entre os blocos (tocar cria um bloco ali), o
+bloco de agora em destaque e os que passaram mais leves. Blocos que se
+sobrepõem são permitidos e avisados. Um dia vazio pode começar pela semana
+base do ciclo (`blocos_da_semana_base`). O bloco pode atender a uma tarefa da
+semana (as do dia primeiro, por prioridade); sem nome, leva o da tarefa, e a
+tarefa pode ser concluída pelo próprio bloco.
+
+Versões: guardam-se a atual (as linhas de `bloco`) e a primeira. "Plano
+pronto" (`fechar_plano_do_dia`) grava os blocos daquele momento em
+`dia.plano_inicial`; mudar depois marca `dia.replanejado_em`, e o cartão
+oferece "Ver o plano original". Sem histórico de cada mudança: o que importa
+no fim do dia é o plano de partida contra o que ficou.
+
+**Em revisão.** Quinta coluna do quadro da semana (`tarefa.em_revisao`): a
+tarefa saiu das mãos da pessoa e espera retorno, aprovação ou conferência.
+Não conta no limite de Fazendo. Como Fazendo, vale para a semana: na virada,
+volta ao Backlog para ser decidida de novo. No computador o Backlog virou uma
+faixa no alto (recolhível, lembrado no aparelho) e as outras quatro colunas
+ficam lado a lado; no celular são cinco abas.
+
+**Prioridade.** `tarefa.prioridade` (alta, média, baixa ou nenhuma). Só ordena
+(alta, média, sem, baixa, dentro de cada coluna e nos espaços de Hoje) e
+aparece como etiqueta; não gera aviso nem cobrança.
+
 ## Próximas fases
 
 2. ~~Plano semanal com quadro~~ (feito em 20/11/2026, ver abaixo). Falta
    comparar a carga da semana com a capacidade.
-3. Blocos de tempo no dia, dentro do hub, e sessões ligadas a uma tarefa ou
-   bloco, com o que será entregue.
+3. ~~Blocos de tempo no dia~~ (feito em 30/11/2026). Falta ligar as sessões
+   de foco a uma tarefa ou bloco, com o que será entregue.
 4. Revisões amarradas: fim do dia, sexta e fim do ciclo, com o assistente.
 

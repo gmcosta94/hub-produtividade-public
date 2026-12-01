@@ -6,6 +6,9 @@ import { numero } from '../lib/formato'
 import { textoDoErro, useConsulta, type Ir } from '../lib/dados'
 import { Folha } from '../componentes/Folha'
 import { useObjetivosDoCiclo, type ObjetivoDoCiclo } from '../lib/objetivos'
+import { porPrioridade, type Prioridade } from '../lib/prioridade'
+import { CAMPOS_DA_TAREFA, colunaDa, type Coluna, type Tarefa } from '../lib/tarefas'
+import { ChipDePrioridade, EscolherPrioridade } from '../componentes/Prioridade'
 
 export type CicloDaSemana = {
   id: number
@@ -16,43 +19,41 @@ export type CicloDaSemana = {
 type AreaCurta = { id: number; nome: string }
 type Objetivo = ObjetivoDoCiclo
 type ProjetoCurto = { id: number; nome: string; area_id: number; objetivo_id: number | null; cliente: string | null }
-export type Tarefa = {
-  id: number
-  titulo: string
-  detalhe: string | null
-  estado: 'entrada' | 'aberta' | 'feita' | 'descartada'
-  area_id: number | null
-  area: string | null
-  projeto_id: number | null
-  projeto: string | null
-  dia: string | null
-  semana: string | null
-  objetivo_id: number | null
-  objetivo: string | null
-  em_andamento: boolean
-  cliente: string | null
-}
-export type Coluna = 'backlog' | 'afazer' | 'fazendo' | 'feito'
 type SemanaLinha = { intencao: string | null; revisao: string | null }
 
-const COLUNAS: { id: Coluna; nome: string; ajuda: string }[] = [
+const COLUNAS: { id: Coluna; nome: string; curto: string; ajuda: string }[] = [
   {
     id: 'backlog',
     nome: 'Backlog',
+    curto: 'Backlog',
     ajuda: 'Decidido, ainda sem semana. O que sobrou de semanas anteriores volta para cá.',
   },
-  { id: 'afazer', nome: 'A fazer', ajuda: 'O que entra nesta semana.' },
-  { id: 'fazendo', nome: 'Fazendo', ajuda: 'Em andamento agora.' },
-  { id: 'feito', nome: 'Feito', ajuda: 'Concluído nesta semana.' },
+  { id: 'afazer', nome: 'A fazer', curto: 'A fazer', ajuda: 'O que entra nesta semana.' },
+  { id: 'fazendo', nome: 'Fazendo', curto: 'Fazendo', ajuda: 'Em andamento agora.' },
+  {
+    id: 'revisao',
+    nome: 'Em revisão',
+    curto: 'Revisão',
+    ajuda: 'Saiu das suas mãos: espera retorno, aprovação ou conferência. Não conta no limite de Fazendo.',
+  },
+  { id: 'feito', nome: 'Feito', curto: 'Feito', ajuda: 'Concluído nesta semana.' },
 ]
-const CAMPOS =
-  'id, titulo, detalhe, estado, area_id, area, projeto_id, projeto, dia, semana, objetivo_id, objetivo, em_andamento, cliente'
+const CAMPOS = CAMPOS_DA_TAREFA
 const curtoDoDia = (dia: string) => porExtenso(dia).split(',')[0]
+const BACKLOG_RECOLHIDO = 'quadro.backlogRecolhido'
 
-function colunaDa(t: Tarefa, inicio: string): Coluna {
-  if (t.estado === 'feita') return 'feito'
-  if (t.semana !== inicio) return 'backlog'
-  return t.em_andamento ? 'fazendo' : 'afazer'
+// O que cada coluna grava na tarefa. O dia só fica se cair na semana.
+function mudancaPara(para: Coluna, inicio: string, dia: string | null) {
+  const diaNaSemana = dia && dia >= inicio && dia <= somarDias(inicio, 6) ? dia : null
+  if (para === 'backlog') return { semana: null, dia: null, em_andamento: false, em_revisao: false, estado: 'aberta' }
+  if (para === 'feito') return { semana: inicio, dia: diaNaSemana, estado: 'feita' }
+  return {
+    semana: inicio,
+    dia: diaNaSemana,
+    em_andamento: para === 'fazendo',
+    em_revisao: para === 'revisao',
+    estado: 'aberta',
+  }
 }
 
 // O plano semanal: lembra os objetivos do ciclo e monta a semana no quadro.
@@ -204,8 +205,27 @@ export function QuadroDaSemana({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [daSemana.dados])
 
+  const [backlogRecolhido, setBacklogRecolhido] = useState(() => {
+    try {
+      return localStorage.getItem(BACKLOG_RECOLHIDO) === '1'
+    } catch {
+      return false
+    }
+  })
+  function alternarBacklog() {
+    setBacklogRecolhido((v) => {
+      try {
+        localStorage.setItem(BACKLOG_RECOLHIDO, v ? '0' : '1')
+      } catch {
+        /* sem armazenamento: vale só nesta visita */
+      }
+      return !v
+    })
+  }
+
   const todas = [...(backlog.dados ?? []), ...(daSemana.dados ?? [])]
-  const porColuna = (c: Coluna) => todas.filter((t) => colunaDa(t, inicio) === c)
+  // Dentro da coluna: alta, média, sem prioridade, baixa; depois a ordem de criação.
+  const porColuna = (c: Coluna) => todas.filter((t) => colunaDa(t, inicio) === c).sort(porPrioridade)
   const limite = limiteDoFazendo.dados ? Number(limiteDoFazendo.dados.valor) : null
   const emAndamento = porColuna('fazendo').length
   const sobrecarga = limite !== null && emAndamento > limite
@@ -219,14 +239,10 @@ export function QuadroDaSemana({
 
   async function mover(t: Tarefa, para: Coluna) {
     if (colunaDa(t, inicio) === para) return
-    const diaNaSemana = t.dia && t.dia >= inicio && t.dia <= somarDias(inicio, 6) ? t.dia : null
-    const mudanca =
-      para === 'backlog'
-        ? { semana: null, dia: null, em_andamento: false, estado: 'aberta' }
-        : para === 'feito'
-          ? { semana: inicio, dia: diaNaSemana, estado: 'feita' }
-          : { semana: inicio, dia: diaNaSemana, em_andamento: para === 'fazendo', estado: 'aberta' }
-    const { error } = await supabase.from('tarefa').update(mudanca).eq('id', t.id)
+    const { error } = await supabase
+      .from('tarefa')
+      .update(mudancaPara(para, inicio, t.dia))
+      .eq('id', t.id)
     setErro(error ? textoDoErro(error, 'Não foi possível mover a tarefa.') : null)
     recarregar()
   }
@@ -253,7 +269,7 @@ export function QuadroDaSemana({
             }
             onClick={() => setAba(c.id)}
           >
-            {c.nome} {porColuna(c.id).length}
+            {c.curto} {porColuna(c.id).length}
           </button>
         ))}
       </div>
@@ -268,20 +284,37 @@ export function QuadroDaSemana({
         {COLUNAS.map((c) => (
           <section
             key={c.id}
-            className={`coluna-da-semana${aba === c.id ? ' ativa' : ''}${arrastando !== null ? ' recebe' : ''}${
-              c.id === 'fazendo' && sobrecarga ? ' sobrecarregada' : ''
+            className={`coluna-da-semana coluna-${c.id}${aba === c.id ? ' ativa' : ''}${
+              arrastando !== null ? ' recebe' : ''
+            }${c.id === 'fazendo' && sobrecarga ? ' sobrecarregada' : ''}${
+              c.id === 'backlog' && backlogRecolhido ? ' recolhida' : ''
             }`}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => soltar(e, c.id)}
           >
             <h3 className="cabeca-da-coluna">
-              {c.id === 'fazendo' && sobrecarga ? `${c.nome}: sobrecarga` : c.nome}
+              {c.id === 'backlog' ? (
+                <button
+                  type="button"
+                  className="recolher-backlog"
+                  aria-expanded={!backlogRecolhido}
+                  onClick={alternarBacklog}
+                >
+                  {c.nome}
+                  <span aria-hidden="true">{backlogRecolhido ? '▸' : '▾'}</span>
+                </button>
+              ) : c.id === 'fazendo' && sobrecarga ? (
+                `${c.nome}: sobrecarga`
+              ) : (
+                c.nome
+              )}
               <small>
                 {c.id === 'fazendo' && limite !== null
                   ? `${porColuna(c.id).length} de ${limite}`
                   : porColuna(c.id).length}
               </small>
             </h3>
+            {c.id === 'revisao' && porColuna(c.id).length === 0 && <p className="ajuda pequena">{c.ajuda}</p>}
             {c.id === 'fazendo' && sobrecarga && (
               <p className="aviso-de-sobrecarga" role="status">
                 Acima das {limite} combinadas. Pause uma (de volta para A fazer) ou termine antes de puxar outra.
@@ -312,6 +345,7 @@ export function QuadroDaSemana({
                   >
                     <span className="titulo-da-tarefa">
                       {t.cliente && <small className="chip neutro">{t.cliente}</small>}
+                      {t.estado !== 'feita' && <ChipDePrioridade prioridade={t.prioridade} />}
                       {t.titulo}
                     </span>
                     <small>
@@ -501,6 +535,7 @@ function NovaNaColuna({
       estado: 'aberta',
       semana: coluna === 'backlog' ? null : inicio,
       em_andamento: coluna === 'fazendo',
+      em_revisao: coluna === 'revisao',
     })
     aoErrar(error ? textoDoErro(error, 'Não foi possível criar a tarefa.') : null)
     if (!error) setTitulo('')
@@ -548,6 +583,7 @@ export function FolhaDaTarefa({
   const [objetivoId, setObjetivoId] = useState<number | null>(objetivoInicial)
   const [projetoId, setProjetoId] = useState<number | null>(tarefa?.projeto_id ?? projetoInicial)
   const [areaId, setAreaId] = useState<number | null>(tarefa?.area_id ?? null)
+  const [prioridade, setPrioridade] = useState<Prioridade | null>(tarefa?.prioridade ?? null)
   const diasDestaSemana = diasDaSemana(inicio)
   const [dia, setDia] = useState<string | null>(tarefa?.dia && diasDestaSemana.includes(tarefa.dia) ? tarefa.dia : null)
   const [erro, setErro] = useState<string | null>(null)
@@ -567,7 +603,9 @@ export function FolhaDaTarefa({
       semana: naSemana ? inicio : null,
       dia: naSemana ? dia : null,
       em_andamento: coluna === 'fazendo',
+      em_revisao: coluna === 'revisao',
       estado: coluna === 'feito' ? 'feita' : 'aberta',
+      prioridade,
     }
     const { error } = tarefa
       ? await supabase.from('tarefa').update(dados).eq('id', tarefa.id)
@@ -594,7 +632,7 @@ export function FolhaDaTarefa({
           Tarefa
           <input value={titulo} onChange={(e) => setTitulo(e.target.value)} autoFocus={!tarefa} />
         </label>
-        <div className="segmentos" role="radiogroup" aria-label="Coluna">
+        <div className="segmentos colunas-da-tarefa" role="radiogroup" aria-label="Coluna">
           {COLUNAS.map((c) => (
             <button
               key={c.id}
@@ -602,11 +640,16 @@ export function FolhaDaTarefa({
               role="radio"
               aria-checked={coluna === c.id}
               className={coluna === c.id ? 'ativo' : undefined}
+              title={c.ajuda}
               onClick={() => setColuna(c.id)}
             >
-              {c.nome}
+              {c.curto}
             </button>
           ))}
+        </div>
+        <div className="campo-com-rotulo">
+          <span className="rotulo">Prioridade</span>
+          <EscolherPrioridade valor={prioridade} aoMudar={setPrioridade} />
         </div>
         {coluna !== 'backlog' && (
           <label>
