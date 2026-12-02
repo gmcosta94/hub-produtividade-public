@@ -2497,11 +2497,6 @@ button.link:hover {
   border: 0;
 }
 
-/* Em Hoje, a lista de hábitos fica mais leve: a barra da meta no lugar dos quadradinhos. */
-.habitos.so-hoje .marcas {
-  display: none;
-}
-
 .habitos.so-hoje .dica {
   display: none;
 }
@@ -3521,45 +3516,6 @@ h3.titulo-bloco,
   margin-bottom: 4px;
 }
 
-/* ══ Hábitos: acompanhamento em fichas ══════════════════════════════════ */
-.acompanhamento h2 {
-  margin: 0 0 8px;
-}
-
-.fichas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.ficha {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  border: 1px solid var(--linha);
-  border-radius: 999px;
-  background: var(--cartao);
-  color: var(--texto);
-  font: inherit;
-  font-size: 0.875rem;
-  cursor: pointer;
-}
-
-.ficha small {
-  color: var(--suave);
-}
-
-.ficha.marcada {
-  border-color: transparent;
-  background: var(--destaque-leve);
-  color: var(--texto-destaque-leve);
-}
-
-.ficha.marcada small {
-  color: var(--texto-destaque-leve);
-}
-
 .graduar {
   display: block;
   margin-top: 4px;
@@ -4565,84 +4521,122 @@ h3.titulo-bloco,
   font-size: 0.8125rem;
 }
 
-.blocos-vazios {
-  margin-top: 8px;
-  padding: 14px;
-  border: 1px dashed var(--anel);
-  border-radius: 14px;
+.da-semana-base {
+  margin-top: 10px;
 }
 
-.blocos-vazios .ajuda {
-  margin-top: 0;
-}
-
-.linha-do-tempo {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.bloco-de-tempo {
+/* A folha do dia: régua de horas à esquerda, os blocos à direita. */
+.grade-do-dia {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px 10px 10px;
-  border-radius: 12px;
-  background: var(--cartao);
-  box-shadow: inset 4px 0 0 var(--cor-do-bloco);
+  grid-template-columns: 36px minmax(0, 1fr);
+  margin-top: 12px;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.bloco-de-tempo .horario,
-.intervalo-livre .horario {
-  display: flex;
-  flex-direction: column;
-  padding-left: 4px;
-  font-size: 0.875rem;
-  font-weight: 600;
+.regua-do-dia {
+  position: relative;
+}
+
+.regua-do-dia span {
+  position: absolute;
+  right: 8px;
+  transform: translateY(-50%);
+  color: var(--mudo);
+  font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
 }
 
-.bloco-de-tempo .horario small {
+.coluna-dos-blocos {
+  position: relative;
+  border-top: 1px solid var(--linha);
+  border-bottom: 1px solid var(--linha);
+  cursor: copy;
+}
+
+.coluna-dos-blocos .linha-da-hora {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--linha);
+  pointer-events: none;
+}
+
+.fantasma {
+  position: absolute;
+  right: 2px;
+  left: 2px;
+  display: flex;
+  align-items: flex-start;
+  padding: 4px 8px;
+  border: 1px dashed var(--anel);
+  border-radius: 8px;
   color: var(--suave);
-  font-weight: 400;
   font-size: 0.75rem;
+  pointer-events: none;
 }
 
-.corpo-do-bloco {
+.bloco-na-grade {
+  position: absolute;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+  align-items: flex-start;
+  gap: 6px;
+  overflow: hidden;
+  padding: 5px 8px 5px 10px;
+  border-radius: 8px;
+  background: var(--cartao);
+  box-shadow:
+    inset 3px 0 0 var(--cor-do-bloco),
+    0 0 0 1px var(--linha);
+  color: var(--texto);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  cursor: grab;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
 }
 
-.nome-do-bloco {
-  overflow-wrap: anywhere;
+.bloco-na-grade:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
 }
 
-.corpo-do-bloco small {
-  display: flex;
-  flex-wrap: wrap;
+.bloco-na-grade.curto {
   align-items: center;
-  gap: 4px;
-  color: var(--suave);
-  font-size: 0.75rem;
+  padding-block: 0;
 }
 
-.bloco-de-tempo .marcar-tarefa {
+.conteudo-do-bloco {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bloco-na-grade.curto .conteudo-do-bloco {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.bloco-na-grade .nome-do-bloco {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bloco-na-grade small {
   flex: none;
-  width: 24px;
-  height: 24px;
+  color: var(--suave);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bloco-na-grade .marcar-tarefa {
+  flex: none;
+  width: 18px;
+  height: 18px;
   padding: 0;
   display: flex;
   align-items: center;
@@ -4651,72 +4645,89 @@ h3.titulo-bloco,
   border-radius: 50%;
   background: transparent;
   color: var(--sobre-destaque);
+  cursor: pointer;
 }
 
-.bloco-de-tempo .marcar-tarefa.feita {
+.bloco-na-grade .marcar-tarefa svg {
+  width: 10px;
+  height: 10px;
+}
+
+.bloco-na-grade .marcar-tarefa.feita {
   background: var(--destaque);
   border-color: var(--destaque);
 }
 
-/* Agora: o bloco em curso ganha o anel do grupo; os que passaram ficam leves. */
-.bloco-de-tempo.agora {
+/* A borda de baixo estica ou encolhe o bloco. */
+.bloco-na-grade .alca {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 10px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.bloco-na-grade .alca::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--anel);
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.15s;
+}
+
+.bloco-na-grade:hover .alca::after,
+.bloco-na-grade.pego .alca::after {
+  opacity: 1;
+}
+
+.bloco-na-grade.pego {
+  z-index: 2;
   box-shadow:
-    inset 4px 0 0 var(--cor-do-bloco),
-    0 0 0 2px var(--destaque);
+    inset 3px 0 0 var(--cor-do-bloco),
+    0 0 0 2px var(--destaque),
+    0 6px 16px rgb(0 0 0 / 0.12);
+  cursor: grabbing;
 }
 
-.bloco-de-tempo.agora .horario::after {
-  content: 'agora';
-  margin-top: 2px;
-  color: var(--destaque);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+.grade-do-dia.arrastando,
+.grade-do-dia.arrastando .coluna-dos-blocos {
+  cursor: grabbing;
 }
 
-.bloco-de-tempo.passado {
-  opacity: 0.6;
+.bloco-na-grade.passado {
+  opacity: 0.55;
 }
 
-.intervalo-livre button {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 4px 12px 4px 10px;
-  border: 1px dashed var(--linha);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--suave);
-  font: inherit;
-  font-size: 0.8125rem;
-  text-align: left;
-  cursor: pointer;
+.bloco-na-grade.agora {
+  background: var(--destaque-leve);
 }
 
-.intervalo-livre .horario {
-  font-weight: 400;
-  font-size: 0.75rem;
+.linha-do-agora {
+  position: absolute;
+  right: 0;
+  left: -4px;
+  z-index: 3;
+  border-top: 2px solid var(--alerta, #d14343);
+  pointer-events: none;
 }
 
-.intervalo-livre .mais {
-  font-size: 1rem;
-}
-
-.intervalo-livre button:hover {
-  border-color: var(--anel);
-  color: var(--texto);
-}
-
-.intervalo-livre.agora button {
-  border-color: var(--destaque);
-  color: var(--destaque);
-}
-
-.intervalo-livre.passado {
-  opacity: 0.6;
+.linha-do-agora::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--alerta, #d14343);
 }
 
 .pe-dos-blocos {

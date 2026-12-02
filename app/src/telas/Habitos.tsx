@@ -487,248 +487,188 @@ export function Habitos({
           )}
 
           <div className="grupos">
-            {grupos.map(([area, g]) =>
-              soHoje && agruparPor === 'peso' && area === GRUPO_DO_PESO.livre ? (
-                <section key={area} className="acompanhamento camada camada-livre">
-                  <h2>{area}</h2>
-                  {comControles && <p className="descricao-da-camada">{DESCRICAO_DO_PESO.livre}</p>}
-                  <div className="fichas" role="group" aria-label="Acompanhamento">
-                    {g.habitos.map((h) => {
-                      const r = registros.find((x) => x.habito_id === h.id && x.data === dia)
-                      const marcado = r?.estado === 'feito' || r?.estado === 'minimo'
-                      return (
-                        <button
-                          key={h.id}
-                          type="button"
-                          className={classes('ficha', marcado && 'marcada')}
-                          aria-pressed={marcado}
-                          onClick={() =>
-                            h.tipo === 'sim_nao'
-                              ? tocar(h, dia, r, 'sim')
-                              : setEditando({ tipo: 'habito', habito: h, dia })
-                          }
-                        >
-                          <i className="ponto-da-area" style={{ background: corDaArea(h.area.nome) }} />
-                          {h.nome}
-                          {h.tipo === 'quantidade' && r?.valor != null && (
-                            <small>
-                              {numero.format(r.valor)} {h.unidade}
-                            </small>
-                          )}
-                        </button>
-                      )
-                    })}
-                    {g.metricas.map((m) => {
-                      const medida = medidas.find((x) => x.metrica_id === m.id && x.data === dia)
-                      return (
-                        <button
-                          key={`m${m.id}`}
-                          type="button"
-                          className={classes('ficha', medida && 'marcada')}
-                          onClick={() => setEditando({ tipo: 'metrica', metrica: m, dia })}
-                        >
-                          <i className="ponto-da-area" style={{ background: corDaArea(m.area.nome) }} />
-                          {m.nome}
-                          {medida && (
-                            <small>
-                              {numero.format(medida.valor)} {m.unidade}
-                            </small>
-                          )}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </section>
-              ) : (
-                <Grupo
-                  key={area}
-                  titulo={areaId === undefined ? area : null}
-                  recolhido={false}
-                  quantos={g.habitos.length + g.metricas.length}
-                  classe={agruparPor === 'peso' ? `camada camada-${pesoDoGrupo(area)}` : undefined}
-                  nivel={
-                    comControles && agruparPor === 'peso' ? 3 - PESOS.indexOf(pesoDoGrupo(area) ?? 'livre') : undefined
-                  }
-                  detalhe={
-                    comControles && pesoDoGrupo(area) === 'essencial' && vagas !== null
-                      ? `${emConstrucao} de ${vagas} vagas`
-                      : undefined
-                  }
-                  descricao={
-                    comControles && agruparPor === 'peso' ? DESCRICAO_DO_PESO[pesoDoGrupo(area) ?? 'base'] : undefined
-                  }
-                >
-                  {g.habitos.length === 0 && g.metricas.length === 0 && (
-                    <p className="vazio-da-camada">
-                      Nenhum hábito em construção. Quando quiser adotar um, cadastre abaixo com meta e versão mínima.
-                    </p>
-                  )}
-                  {g.habitos.map((h) => {
-                    const limite = limiteDoHabito(h)
-                    const r = registros.find((x) => x.habito_id === h.id && x.data === dia)
-                    const foraDoDia = h.dias_da_semana !== null && !h.dias_da_semana.includes(indiceDoDia)
-                    return (
-                      <div key={h.id} className="linha">
-                        <div className="rotulo">
-                          <span className="nome">
-                            {soHoje ? (
-                              <>
-                                {agruparPor === 'peso' && areaId === undefined && (
-                                  <i className="ponto-da-area" style={{ background: corDaArea(h.area.nome) }} />
-                                )}
-                                {h.nome}
-                              </>
-                            ) : (
-                              <button
-                                type="button"
-                                className="nome-do-habito"
-                                aria-label={`Editar ${h.nome}`}
-                                onClick={() => setCadastro(paraCadastro(h))}
-                              >
-                                {agruparPor === 'peso' && areaId === undefined && (
-                                  <i className="ponto-da-area" style={{ background: corDaArea(h.area.nome) }} />
-                                )}
-                                {h.nome}
-                              </button>
-                            )}
-                            {agruparPor === 'area' && h.prioridade === 'essencial' && (
-                              <small className="chip">em construção</small>
-                            )}
-                            {agruparPor === 'area' && h.prioridade === 'base' && (
-                              <small className="chip neutro">padrão mínimo</small>
-                            )}
-                            {limite && <small>{limite}</small>}
-                            {mostrarMinima && h.versao_minima && <small>mínimo: {h.versao_minima}</small>}
-                          </span>
-                          <span className="na-semana">
-                            <span className="marcas" aria-hidden="true">
-                              {dias.map((d) => (
-                                <i
-                                  key={d}
-                                  className={classes(
-                                    classeDaCelula(registros.find((x) => x.habito_id === h.id && x.data === d)),
-                                    d === dia && 'atual',
-                                  )}
-                                />
-                              ))}
-                            </span>
-                            <span className="resumo">
-                              {resumoDaSemana(
-                                h,
-                                semanas.find((s) => s.habito_id === h.id),
+            {grupos.map(([area, g]) => (
+              <Grupo
+                key={area}
+                titulo={areaId === undefined ? area : null}
+                recolhido={false}
+                quantos={g.habitos.length + g.metricas.length}
+                classe={agruparPor === 'peso' ? `camada camada-${pesoDoGrupo(area)}` : undefined}
+                nivel={
+                  agruparPor === 'peso' && areaId === undefined
+                    ? 3 - PESOS.indexOf(pesoDoGrupo(area) ?? 'livre')
+                    : undefined
+                }
+                detalhe={
+                  comControles && pesoDoGrupo(area) === 'essencial' && vagas !== null
+                    ? `${emConstrucao} de ${vagas} vagas`
+                    : undefined
+                }
+                descricao={
+                  comControles && agruparPor === 'peso' ? DESCRICAO_DO_PESO[pesoDoGrupo(area) ?? 'base'] : undefined
+                }
+              >
+                {g.habitos.length === 0 && g.metricas.length === 0 && (
+                  <p className="vazio-da-camada">
+                    Nenhum hábito em construção. Quando quiser adotar um, cadastre abaixo com meta e versão mínima.
+                  </p>
+                )}
+                {g.habitos.map((h) => {
+                  const limite = limiteDoHabito(h)
+                  const r = registros.find((x) => x.habito_id === h.id && x.data === dia)
+                  const foraDoDia = h.dias_da_semana !== null && !h.dias_da_semana.includes(indiceDoDia)
+                  return (
+                    <div key={h.id} className="linha">
+                      <div className="rotulo">
+                        <span className="nome">
+                          {
+                            <button
+                              type="button"
+                              className="nome-do-habito"
+                              aria-label={`Editar ${h.nome}`}
+                              onClick={() => setCadastro(paraCadastro(h))}
+                            >
+                              {agruparPor === 'peso' && areaId === undefined && (
+                                <i className="ponto-da-area" style={{ background: corDaArea(h.area.nome) }} />
                               )}
-                            </span>
+                              {h.nome}
+                            </button>
+                          }
+                          {agruparPor === 'area' && h.prioridade === 'essencial' && (
+                            <small className="chip">em construção</small>
+                          )}
+                          {agruparPor === 'area' && h.prioridade === 'base' && (
+                            <small className="chip neutro">padrão mínimo</small>
+                          )}
+                          {limite && <small>{limite}</small>}
+                          {mostrarMinima && h.versao_minima && <small>mínimo: {h.versao_minima}</small>}
+                        </span>
+                        <span className="na-semana">
+                          <span className="marcas" aria-hidden="true">
+                            {dias.map((d) => (
+                              <i
+                                key={d}
+                                className={classes(
+                                  classeDaCelula(registros.find((x) => x.habito_id === h.id && x.data === d)),
+                                  d === dia && 'atual',
+                                )}
+                              />
+                            ))}
                           </span>
-                          {h.meta_dias !== null && (
-                            <MetaDaSemana semana={semanas.find((s) => s.habito_id === h.id)} meta={h.meta_dias} />
-                          )}
-                          {h.prioridade === 'essencial' && graduaveis.includes(h.id) && (
-                            <span className="graduar">
-                              4 semanas na meta: já virou rotina?{' '}
-                              <button type="button" className="link" onClick={() => graduar(h)}>
-                                passar para acompanhamento
-                              </button>
-                            </span>
-                          )}
-                        </div>
-                        {h.tipo === 'sim_nao' ? (
-                          <div className="botoes-habito">
-                            <Celula
-                              rotulo={`${h.nome}, ${porExtenso(dia)}: marcar feito (agora: ${textoDoEstado(h, r)})`}
-                              desligada={foraDoDia}
-                              classe={
-                                classes(
-                                  'pequena',
-                                  r?.estado === 'feito' && 'feito',
-                                  r?.estado === 'minimo' && 'minimo',
-                                  r?.estado === 'dispensado' && 'dispensado',
-                                ) ?? ''
-                              }
-                              aoTocar={() => tocar(h, dia, r, 'sim')}
-                              aoSegurar={() => setEditando({ tipo: 'habito', habito: h, dia })}
-                            >
-                              {r?.estado === 'minimo' ? 'mín' : r?.estado === 'dispensado' ? '–' : '✓'}
-                            </Celula>
-                            <Celula
-                              rotulo={`${h.nome}, ${porExtenso(dia)}: marcar não fiz`}
-                              desligada={foraDoDia}
-                              classe={classes('pequena', r?.estado === 'nao' && 'nao') ?? ''}
-                              aoTocar={() => tocar(h, dia, r, 'nao')}
-                              aoSegurar={() => setEditando({ tipo: 'habito', habito: h, dia })}
-                            >
-                              ✕
-                            </Celula>
-                          </div>
-                        ) : (
-                          <Celula
-                            rotulo={`${h.nome}, ${porExtenso(dia)}: ${textoDoEstado(h, r)}`}
-                            desligada={foraDoDia}
-                            classe={classes('campo-numero', classeDaCelula(r)) ?? ''}
-                            aoTocar={() => tocar(h, dia, r)}
-                            aoSegurar={() => setEditando({ tipo: 'habito', habito: h, dia })}
-                          >
-                            <CampoNumero
-                              valor={r?.estado === 'dispensado' ? null : (r?.valor ?? null)}
-                              unidade={h.unidade ?? ''}
-                              dispensado={r?.estado === 'dispensado'}
-                            />
-                          </Celula>
+                          <span className="resumo">
+                            {resumoDaSemana(
+                              h,
+                              semanas.find((s) => s.habito_id === h.id),
+                            )}
+                          </span>
+                        </span>
+                        {h.meta_dias !== null && (
+                          <MetaDaSemana semana={semanas.find((s) => s.habito_id === h.id)} meta={h.meta_dias} />
+                        )}
+                        {h.prioridade === 'essencial' && graduaveis.includes(h.id) && (
+                          <span className="graduar">
+                            4 semanas na meta: já virou rotina?{' '}
+                            <button type="button" className="link" onClick={() => graduar(h)}>
+                              passar para acompanhamento
+                            </button>
+                          </span>
                         )}
                       </div>
-                    )
-                  })}
-                  {g.metricas.map((m) => {
-                    const medida = medidas.find((x) => x.metrica_id === m.id && x.data === dia)
-                    const abrir = () => setEditando({ tipo: 'metrica', metrica: m, dia })
-                    return (
-                      <div key={`m${m.id}`} className="linha">
-                        <div className="rotulo">
-                          <span className="nome">
-                            {soHoje ? (
-                              m.nome
-                            ) : (
-                              <button
-                                type="button"
-                                className="nome-do-habito"
-                                aria-label={`Histórico de ${m.nome}`}
-                                onClick={() => setHistoricoDe({ metrica: m })}
-                              >
-                                {m.nome}
-                              </button>
-                            )}
-                            <small>{m.unidade}</small>
-                          </span>
-                          <span className="na-semana">
-                            <span className="marcas" aria-hidden="true">
-                              {dias.map((d) => (
-                                <i
-                                  key={d}
-                                  className={classes(
-                                    medidas.some((x) => x.metrica_id === m.id && x.data === d) && 'feito',
-                                    d === dia && 'atual',
-                                  )}
-                                />
-                              ))}
-                            </span>
-                          </span>
+                      {h.tipo === 'sim_nao' ? (
+                        <div className="botoes-habito">
+                          <Celula
+                            rotulo={`${h.nome}, ${porExtenso(dia)}: marcar feito (agora: ${textoDoEstado(h, r)})`}
+                            desligada={foraDoDia}
+                            classe={
+                              classes(
+                                'pequena',
+                                r?.estado === 'feito' && 'feito',
+                                r?.estado === 'minimo' && 'minimo',
+                                r?.estado === 'dispensado' && 'dispensado',
+                              ) ?? ''
+                            }
+                            aoTocar={() => tocar(h, dia, r, 'sim')}
+                            aoSegurar={() => setEditando({ tipo: 'habito', habito: h, dia })}
+                          >
+                            {r?.estado === 'minimo' ? 'mín' : r?.estado === 'dispensado' ? '–' : '✓'}
+                          </Celula>
+                          <Celula
+                            rotulo={`${h.nome}, ${porExtenso(dia)}: marcar não fiz`}
+                            desligada={foraDoDia}
+                            classe={classes('pequena', r?.estado === 'nao' && 'nao') ?? ''}
+                            aoTocar={() => tocar(h, dia, r, 'nao')}
+                            aoSegurar={() => setEditando({ tipo: 'habito', habito: h, dia })}
+                          >
+                            ✕
+                          </Celula>
                         </div>
+                      ) : (
                         <Celula
-                          rotulo={`${m.nome}, ${porExtenso(dia)}: ${
-                            medida ? `${numero.format(medida.valor)} ${m.unidade}` : 'sem registro'
-                          }`}
-                          desligada={false}
-                          classe="campo-numero"
-                          aoTocar={abrir}
-                          aoSegurar={abrir}
+                          rotulo={`${h.nome}, ${porExtenso(dia)}: ${textoDoEstado(h, r)}`}
+                          desligada={foraDoDia}
+                          classe={classes('campo-numero', classeDaCelula(r)) ?? ''}
+                          aoTocar={() => tocar(h, dia, r)}
+                          aoSegurar={() => setEditando({ tipo: 'habito', habito: h, dia })}
                         >
-                          <CampoNumero valor={medida?.valor ?? null} unidade={m.unidade} dispensado={false} />
+                          <CampoNumero
+                            valor={r?.estado === 'dispensado' ? null : (r?.valor ?? null)}
+                            unidade={h.unidade ?? ''}
+                            dispensado={r?.estado === 'dispensado'}
+                          />
                         </Celula>
+                      )}
+                    </div>
+                  )
+                })}
+                {g.metricas.map((m) => {
+                  const medida = medidas.find((x) => x.metrica_id === m.id && x.data === dia)
+                  const abrir = () => setEditando({ tipo: 'metrica', metrica: m, dia })
+                  return (
+                    <div key={`m${m.id}`} className="linha">
+                      <div className="rotulo">
+                        <span className="nome">
+                          {
+                            <button
+                              type="button"
+                              className="nome-do-habito"
+                              aria-label={`Histórico de ${m.nome}`}
+                              onClick={() => setHistoricoDe({ metrica: m })}
+                            >
+                              {m.nome}
+                            </button>
+                          }
+                          <small>{m.unidade}</small>
+                        </span>
+                        <span className="na-semana">
+                          <span className="marcas" aria-hidden="true">
+                            {dias.map((d) => (
+                              <i
+                                key={d}
+                                className={classes(
+                                  medidas.some((x) => x.metrica_id === m.id && x.data === d) && 'feito',
+                                  d === dia && 'atual',
+                                )}
+                              />
+                            ))}
+                          </span>
+                        </span>
                       </div>
-                    )
-                  })}
-                </Grupo>
-              ),
-            )}
+                      <Celula
+                        rotulo={`${m.nome}, ${porExtenso(dia)}: ${
+                          medida ? `${numero.format(medida.valor)} ${m.unidade}` : 'sem registro'
+                        }`}
+                        desligada={false}
+                        classe="campo-numero"
+                        aoTocar={abrir}
+                        aoSegurar={abrir}
+                      >
+                        <CampoNumero valor={medida?.valor ?? null} unidade={m.unidade} dispensado={false} />
+                      </Celula>
+                    </div>
+                  )
+                })}
+              </Grupo>
+            ))}
           </div>
         </>
       )}

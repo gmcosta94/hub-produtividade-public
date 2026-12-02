@@ -185,10 +185,10 @@ export function Hoje({ ir }: { ir: Ir }) {
               </p>
             )}
           </section>
+
+          <BlocosDoDia areas={areas} versao={versaoDasTarefas} aoMudarTarefa={tarefas.recarregar} />
         </div>
         <div className="coluna">
-          <BlocosDoDia areas={areas} versao={versaoDasTarefas} aoMudarTarefa={tarefas.recarregar} />
-
           <section className="bloco">
             <h2 className="titulo-bloco">Hábitos{tamanho === 'minimo' && ' · um toque marca a versão mínima'}</h2>
             <Habitos

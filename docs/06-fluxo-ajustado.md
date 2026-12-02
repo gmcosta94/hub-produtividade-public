@@ -126,7 +126,7 @@ e `metrica_registro`):
   qualquer formato (sim ou não, quantidade) cabe em qualquer camada. A
   hierarquia aparece em três tracinhos no título e na faixa à esquerda das
   linhas (forte em construção, leve no padrão mínimo, nenhuma no
-  acompanhamento). As fichas de acompanhamento ficaram só em Hoje.
+  acompanhamento). Hoje usa o mesmo formato (desde 01/12/2026, sem as fichas).
 - Cada camada tem uma frase do que ela é; "Em construção" mostra as vagas
   (`habitos_essenciais_max`) e aparece mesmo vazia, como vaga aberta.
 - Não há mais lista separada para gerenciar: tocar no nome de um hábito
@@ -175,10 +175,13 @@ Migração `20261130000018_blocos_do_dia.sql`.
 
 **Blocos do dia (time-blocking).** Tabela `bloco` (data, início, fim, nome,
 tarefa e área opcionais) e view `v_bloco`. Em Hoje, o cartão "Blocos do dia"
-mostra a linha do tempo de hoje ou de amanhã (para planejar no fim do
-expediente), com o tempo livre entre os blocos (tocar cria um bloco ali), o
-bloco de agora em destaque e os que passaram mais leves. Blocos que se
-sobrepõem são permitidos e avisados. Um dia vazio pode começar pela semana
+mostra hoje ou amanhã (para planejar no fim do expediente) como uma folha de
+horários de um dia só, no formato da semana base: das 9h às 20h (ou mais, se
+algum bloco passar disso), com uma linha no horário de agora e os blocos que
+passaram mais leves. Tocar num horário vazio cria um bloco; arrastar move de
+15 em 15 minutos; a borda de baixo muda a duração; tocar abre a folha, com
+Excluir. No celular, segura-se o bloco antes de arrastar, para o dedo poder
+rolar a página. Blocos que se sobrepõem são permitidos e dividem a largura. Um dia vazio pode começar pela semana
 base do ciclo (`blocos_da_semana_base`). O bloco pode atender a uma tarefa da
 semana (as do dia primeiro, por prioridade); sem nome, leva o da tarefa, e a
 tarefa pode ser concluída pelo próprio bloco.
@@ -195,6 +198,12 @@ Não conta no limite de Fazendo. Como Fazendo, vale para a semana: na virada,
 volta ao Backlog para ser decidida de novo. No computador o Backlog virou uma
 faixa no alto (recolhível, lembrado no aparelho) e as outras quatro colunas
 ficam lado a lado; no celular são cinco abas.
+
+**Ajustes de 01/12/2026.** No computador, os blocos ficam na coluna da
+esquerda, abaixo dos espaços; a da direita fica com hábitos e foco. Os hábitos
+de Hoje passam a usar o formato da tela Hábitos: as três camadas com os
+tracinhos e a faixa à esquerda, a semana em marcas e o nome que abre a edição.
+O acompanhamento deixa de ser fichas e vira linhas como as outras camadas.
 
 **Prioridade.** `tarefa.prioridade` (alta, média, baixa ou nenhuma). Só ordena
 (alta, média, sem, baixa, dentro de cada coluna e nos espaços de Hoje) e

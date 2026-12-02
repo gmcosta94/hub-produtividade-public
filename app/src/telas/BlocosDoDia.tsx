@@ -1,4 +1,12 @@
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react'
 import { supabase } from '../lib/supabase'
 import { hoje, inicioDaSemana, somarDias } from '../lib/datas'
 import { duracao, hora } from '../lib/formato'
@@ -41,14 +49,32 @@ type Rascunho = {
   tarefa_id: number | null
   area_id: number | null
 }
+// Um bloco sendo arrastado: pelo corpo (mover) ou pela borda de baixo (esticar).
+type Arrasto = {
+  id: number
+  modo: 'mover' | 'esticar'
+  y0: number
+  inicio0: number
+  fim0: number
+  delta: number
+  ativo: boolean
+  moveu: boolean
+}
+// A posição nova de um bloco solto, mostrada até o banco devolver a lista.
+type Ajuste = { base: Bloco[] | null; id: number; inicio: number; fim: number }
 
 const DURACOES = [30, 60, 90, 120, 180]
-const INTERVALO_MINIMO = 15
+const ALTURA_DA_HORA = 48
+const PASSO = 15
+const COMECO_PADRAO = 9
+const FIM_PADRAO = 20
+const ULTIMO_MINUTO = 23 * 60 + 59
+const SEGURAR_MS = 350
 
 const hhmm = (t: string) => t.slice(0, 5)
 const emMinutos = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
 const deMinutos = (m: number) => {
-  const limitado = Math.max(0, Math.min(m, 23 * 60 + 59))
+  const limitado = Math.max(0, Math.min(m, ULTIMO_MINUTO))
   return `${String(Math.floor(limitado / 60)).padStart(2, '0')}:${String(limitado % 60).padStart(2, '0')}`
 }
 const minutosAgora = () => {
@@ -56,8 +82,35 @@ const minutosAgora = () => {
   return d.getHours() * 60 + d.getMinutes()
 }
 
-// Time-blocking: cada hora do dia ganha um trabalho. O plano pode mudar quantas
-// vezes for preciso; a primeira versão fica guardada quando o plano é dado
+// Blocos que se cruzam dividem a largura: cada um ganha uma faixa.
+function emFaixas(itens: { id: number; inicio: number; fim: number }[]) {
+  const res = new Map<number, { faixa: number; faixas: number }>()
+  const ordenados = [...itens].sort((a, b) => a.inicio - b.inicio || a.fim - b.fim)
+  let grupo: { id: number; fim: number; faixa: number }[] = []
+  let fimDoGrupo = -1
+  const fechar = () => {
+    const faixas = Math.max(0, ...grupo.map((g) => g.faixa)) + 1
+    for (const g of grupo) res.set(g.id, { faixa: g.faixa, faixas })
+  }
+  for (const b of ordenados) {
+    if (b.inicio >= fimDoGrupo) {
+      fechar()
+      grupo = []
+      fimDoGrupo = -1
+    }
+    const ocupadas = grupo.filter((g) => g.fim > b.inicio).map((g) => g.faixa)
+    let faixa = 0
+    while (ocupadas.includes(faixa)) faixa++
+    grupo.push({ id: b.id, fim: b.fim, faixa })
+    fimDoGrupo = Math.max(fimDoGrupo, b.fim)
+  }
+  fechar()
+  return res
+}
+
+// Time-blocking: o dia como uma folha de horários, das 9h às 20h (ou mais, se
+// algum bloco passar disso). Toque no vazio cria, arrastar move, a borda de
+// baixo muda a duração. A primeira versão fica guardada quando o plano é dado
 // como pronto, para comparar no fim do dia.
 export function BlocosDoDia({
   areas,
@@ -111,33 +164,167 @@ export function BlocosDoDia({
   const [editando, setEditando] = useState<Rascunho | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [agora, setAgora] = useState(minutosAgora)
+  const [arrasto, setArrasto] = useState<Arrasto | null>(null)
+  const [ajuste, setAjuste] = useState<Ajuste | null>(null)
+  const [fantasma, setFantasma] = useState<number | null>(null)
+  const arrastoRef = useRef<Arrasto | null>(null)
+  const segurar = useRef<number | undefined>(undefined)
+  const coluna = useRef<HTMLDivElement>(null)
 
-  // A marcação de "agora" anda sozinha.
+  // A linha de "agora" anda sozinha.
   useEffect(() => {
     const t = window.setInterval(() => setAgora(minutosAgora()), 60_000)
     return () => window.clearInterval(t)
+  }, [])
+
+  // No celular, depois de segurar o bloco, o dedo arrasta o bloco e não a página.
+  useEffect(() => {
+    const el = coluna.current
+    if (!el) return
+    const travar = (ev: TouchEvent) => {
+      if (arrastoRef.current?.ativo) ev.preventDefault()
+    }
+    el.addEventListener('touchmove', travar, { passive: false })
+    return () => el.removeEventListener('touchmove', travar)
   }, [])
 
   const lista = blocos.dados ?? []
   const ehHoje = data === hoje()
   const pd = plano.dados
 
+  // Onde cada bloco está agora: com o arrasto em curso ou a última soltura.
+  function posicao(b: Bloco) {
+    let inicio = emMinutos(b.inicio)
+    let fim = emMinutos(b.fim)
+    if (ajuste && ajuste.base === blocos.dados && ajuste.id === b.id) return { inicio: ajuste.inicio, fim: ajuste.fim }
+    if (arrasto?.id === b.id && arrasto.ativo) {
+      const novo = soltar(arrasto)
+      inicio = novo.inicio
+      fim = novo.fim
+    }
+    return { inicio, fim }
+  }
+  const posicoes = new Map(lista.map((b) => [b.id, posicao(b)]))
+  const faixas = emFaixas(lista.map((b) => ({ id: b.id, ...posicoes.get(b.id)! })))
+
+  const comeco = Math.min(COMECO_PADRAO, ...[...posicoes.values()].map((p) => Math.floor(p.inicio / 60)))
+  const termino = Math.max(FIM_PADRAO, ...[...posicoes.values()].map((p) => Math.ceil(p.fim / 60)))
+  const horas = Array.from({ length: termino - comeco + 1 }, (_, i) => comeco + i)
+  const altura = (termino - comeco) * ALTURA_DA_HORA
+  const yDe = (minutos: number) => ((minutos - comeco * 60) / 60) * ALTURA_DA_HORA
+  const totalPlanejado = lista.reduce((s, b) => s + b.duracao_min, 0)
+
   function recarregar() {
     blocos.recarregar()
     plano.recarregar()
   }
 
-  function novo(inicio?: string, fim?: string) {
-    const ultimo = lista[lista.length - 1]
-    const comeco =
-      inicio ?? (ultimo ? hhmm(ultimo.fim) : ehHoje ? deMinutos(Math.ceil((agora + 1) / 15) * 15) : '08:00')
+  function abrir(b: Bloco) {
     setEditando({
-      inicio: comeco,
-      fim: fim ?? deMinutos(emMinutos(comeco) + 60),
-      titulo: '',
-      tarefa_id: null,
-      area_id: null,
+      id: b.id,
+      inicio: hhmm(b.inicio),
+      fim: hhmm(b.fim),
+      titulo: b.tarefa && b.titulo === b.tarefa ? '' : b.titulo,
+      tarefa_id: b.tarefa_id,
+      area_id: b.area_id,
     })
+  }
+
+  // Um bloco novo começa no horário tocado e dura 1h, sem invadir o seguinte.
+  function novo(inicio: number) {
+    const seguinte = Math.min(...lista.map((b) => posicoes.get(b.id)!.inicio).filter((i) => i > inicio), ULTIMO_MINUTO)
+    const fim = seguinte - inicio >= 30 ? Math.min(inicio + 60, seguinte) : inicio + 60
+    setEditando({ inicio: deMinutos(inicio), fim: deMinutos(fim), titulo: '', tarefa_id: null, area_id: null })
+  }
+
+  function minutoNoPonto(clientY: number, passo: number) {
+    const el = coluna.current
+    if (!el) return null
+    const y = clientY - el.getBoundingClientRect().top
+    const m = comeco * 60 + Math.floor(((y / ALTURA_DA_HORA) * 60) / passo) * passo
+    return Math.max(0, Math.min(m, 23 * 60 + 30))
+  }
+
+  function soltar(a: Arrasto) {
+    const duracaoDoBloco = a.fim0 - a.inicio0
+    if (a.modo === 'esticar') {
+      return { inicio: a.inicio0, fim: Math.max(a.inicio0 + PASSO, Math.min(a.fim0 + a.delta, ULTIMO_MINUTO)) }
+    }
+    const inicio = Math.max(0, Math.min(a.inicio0 + a.delta, ULTIMO_MINUTO - duracaoDoBloco))
+    return { inicio, fim: inicio + duracaoDoBloco }
+  }
+
+  function apertar(e: PointerEvent, b: Bloco, modo: Arrasto['modo']) {
+    if (e.button !== 0) return
+    e.stopPropagation()
+    window.clearTimeout(segurar.current)
+    const toque = e.pointerType === 'touch'
+    const a: Arrasto = {
+      id: b.id,
+      modo,
+      y0: e.clientY,
+      inicio0: emMinutos(b.inicio),
+      fim0: emMinutos(b.fim),
+      delta: 0,
+      ativo: !toque || modo === 'esticar',
+      moveu: false,
+    }
+    arrastoRef.current = a
+    if (!toque) e.currentTarget.setPointerCapture(e.pointerId)
+    // No toque, o bloco só sai do lugar depois de segurado; antes disso o dedo rola a página.
+    if (!a.ativo) {
+      segurar.current = window.setTimeout(() => {
+        if (!arrastoRef.current) return
+        arrastoRef.current = { ...arrastoRef.current, ativo: true }
+        setArrasto(arrastoRef.current)
+        navigator.vibrate?.(10)
+      }, SEGURAR_MS)
+    } else {
+      setArrasto(a)
+    }
+  }
+
+  function mover(e: PointerEvent) {
+    const a = arrastoRef.current
+    if (!a) return
+    const dy = e.clientY - a.y0
+    if (!a.ativo) {
+      if (Math.abs(dy) > 8) cancelar()
+      return
+    }
+    const delta = Math.round(((dy / ALTURA_DA_HORA) * 60) / PASSO) * PASSO
+    const moveu = a.moveu || Math.abs(dy) > 4
+    if (delta !== a.delta || moveu !== a.moveu) {
+      arrastoRef.current = { ...a, delta, moveu }
+      setArrasto(arrastoRef.current)
+    }
+  }
+
+  function cancelar() {
+    window.clearTimeout(segurar.current)
+    arrastoRef.current = null
+    setArrasto(null)
+  }
+
+  async function largar(b: Bloco) {
+    const a = arrastoRef.current
+    cancelar()
+    if (!a) return
+    if (!a.moveu) return abrir(b)
+    const { inicio, fim } = soltar(a)
+    if (inicio === a.inicio0 && fim === a.fim0) return
+    setAjuste({ base: blocos.dados, id: b.id, inicio, fim })
+    const { error } = await supabase
+      .from('bloco')
+      .update({ inicio: deMinutos(inicio), fim: deMinutos(fim) })
+      .eq('id', b.id)
+    if (error) {
+      setAjuste(null)
+      setErro(textoDoErro(error, 'Não foi possível mover o bloco.'))
+    } else {
+      setErro(null)
+    }
+    recarregar()
   }
 
   async function daSemanaBase() {
@@ -164,28 +351,7 @@ export function BlocosDoDia({
     aoMudarTarefa?.()
   }
 
-  // A linha do tempo: blocos e, entre eles, o tempo livre (a partir de 15 min).
-  type Linha =
-    { tipo: 'bloco'; b: Bloco; sobrepoe: boolean } | { tipo: 'livre'; inicio: string; fim: string; minutos: number }
-  const linhas: Linha[] = []
-  lista.forEach((b, i) => {
-    const anterior = lista[i - 1]
-    if (anterior) {
-      const folga = emMinutos(b.inicio) - emMinutos(anterior.fim)
-      if (folga >= INTERVALO_MINIMO)
-        linhas.push({ tipo: 'livre', inicio: hhmm(anterior.fim), fim: hhmm(b.inicio), minutos: folga })
-    }
-    const fimMaisTarde = Math.max(...lista.slice(0, i).map((x) => emMinutos(x.fim)), -1)
-    linhas.push({ tipo: 'bloco', b, sobrepoe: emMinutos(b.inicio) < fimMaisTarde })
-  })
-  const totalPlanejado = lista.reduce((s, b) => s + b.duracao_min, 0)
-
-  const estado = (inicio: string, fim: string) => {
-    if (!ehHoje) return ''
-    if (agora >= emMinutos(fim)) return ' passado'
-    if (agora >= emMinutos(inicio)) return ' agora'
-    return ''
-  }
+  const nBase = (daBase.dados ?? []).length
 
   return (
     <section className="bloco blocos-do-dia">
@@ -216,128 +382,138 @@ export function BlocosDoDia({
         </p>
       )}
 
-      {blocos.carregou && lista.length === 0 && (
-        <div className="blocos-vazios">
-          <p className="ajuda">
-            {qual === 'hoje' ? 'Hoje' : 'Amanhã'} ainda não tem blocos. Dê a cada parte do dia um trabalho: o que não
-            couber num bloco fica para outro dia.
-          </p>
-          <div className="botoes">
-            {(daBase.dados ?? []).length > 0 && (
-              <button type="button" className="botao" onClick={daSemanaBase}>
-                Começar pela semana base ({(daBase.dados ?? []).length}{' '}
-                {(daBase.dados ?? []).length === 1 ? 'bloco' : 'blocos'})
-              </button>
-            )}
-            <button type="button" className="botao" onClick={() => novo()}>
-              + Primeiro bloco
-            </button>
-          </div>
-        </div>
+      {blocos.carregou && lista.length === 0 && nBase > 0 && (
+        <button type="button" className="botao pequeno da-semana-base" onClick={daSemanaBase}>
+          Começar pela semana base ({nBase} {nBase === 1 ? 'bloco' : 'blocos'})
+        </button>
       )}
 
-      {lista.length > 0 && (
-        <ol className="linha-do-tempo">
-          {linhas.map((l) =>
-            l.tipo === 'livre' ? (
-              <li key={`livre-${l.inicio}`} className={`intervalo-livre${estado(l.inicio, l.fim)}`}>
-                <button
-                  type="button"
-                  onClick={() => novo(l.inicio, l.fim)}
-                  aria-label={`Livre das ${l.inicio} às ${l.fim}: criar bloco`}
-                >
-                  <span className="horario">{l.inicio}</span>
-                  <span>livre · {duracao(l.minutos)}</span>
-                  <span className="mais" aria-hidden="true">
-                    +
-                  </span>
-                </button>
-              </li>
-            ) : (
-              <li
-                key={l.b.id}
-                className={`bloco-de-tempo${estado(l.b.inicio, l.b.fim)}`}
+      <div className={arrasto?.ativo ? 'grade-do-dia arrastando' : 'grade-do-dia'}>
+        <div className="regua-do-dia" style={{ height: altura }} aria-hidden="true">
+          {horas.map((h) => (
+            <span key={h} style={{ top: (h - comeco) * ALTURA_DA_HORA }}>
+              {String(h).padStart(2, '0')}h
+            </span>
+          ))}
+        </div>
+        <div
+          ref={coluna}
+          className="coluna-dos-blocos"
+          style={{ height: altura }}
+          onClick={(e) => {
+            if (e.target !== e.currentTarget) return
+            const m = minutoNoPonto(e.clientY, 30)
+            if (m !== null) novo(m)
+          }}
+          onPointerMove={(e) => {
+            if (e.pointerType !== 'mouse' || arrastoRef.current) return
+            setFantasma(e.target === e.currentTarget ? minutoNoPonto(e.clientY, 30) : null)
+          }}
+          onPointerLeave={() => setFantasma(null)}
+        >
+          {horas.slice(1, -1).map((h) => (
+            <i key={h} className="linha-da-hora" style={{ top: (h - comeco) * ALTURA_DA_HORA }} />
+          ))}
+
+          {fantasma !== null && !arrasto && (
+            <span className="fantasma" style={{ top: yDe(fantasma), height: ALTURA_DA_HORA - 4 }} aria-hidden="true">
+              + {deMinutos(fantasma)}
+            </span>
+          )}
+
+          {lista.map((b) => {
+            const p = posicoes.get(b.id)!
+            const f = faixas.get(b.id) ?? { faixa: 0, faixas: 1 }
+            const alturaDoBloco = ((p.fim - p.inicio) / 60) * ALTURA_DA_HORA
+            const feita = b.tarefa_estado === 'feita'
+            const estado =
+              ehHoje && agora >= p.fim ? ' passado' : ehHoje && agora >= p.inicio && agora < p.fim ? ' agora' : ''
+            const curto = alturaDoBloco < 40
+            return (
+              <div
+                key={b.id}
+                role="button"
+                tabIndex={0}
+                className={`bloco-na-grade${estado}${curto ? ' curto' : ''}${arrasto?.id === b.id && arrasto.ativo ? ' pego' : ''}`}
                 style={
                   {
-                    '--cor-do-bloco': l.b.area ? corDaArea(l.b.area) : 'var(--linha-forte, var(--suave))',
+                    top: yDe(p.inicio) + 1,
+                    height: Math.max(alturaDoBloco - 2, 18),
+                    left: `calc(${(f.faixa / f.faixas) * 100}% + 2px)`,
+                    width: `calc(${100 / f.faixas}% - 4px)`,
+                    '--cor-do-bloco': b.area ? corDaArea(b.area) : 'var(--anel)',
                   } as CSSProperties
                 }
-              >
-                <span className="horario">
-                  {hhmm(l.b.inicio)}
-                  <small>{hhmm(l.b.fim)}</small>
-                </span>
-                <button
-                  type="button"
-                  className="corpo-do-bloco"
-                  aria-label={`Editar o bloco ${l.b.titulo}, das ${hhmm(l.b.inicio)} às ${hhmm(l.b.fim)}`}
-                  onClick={() =>
-                    setEditando({
-                      id: l.b.id,
-                      inicio: hhmm(l.b.inicio),
-                      fim: hhmm(l.b.fim),
-                      titulo: l.b.tarefa && l.b.titulo === l.b.tarefa ? '' : l.b.titulo,
-                      tarefa_id: l.b.tarefa_id,
-                      area_id: l.b.area_id,
-                    })
+                aria-label={`${b.titulo}, das ${deMinutos(p.inicio)} às ${deMinutos(p.fim)}. Abrir`}
+                onPointerDown={(e) => apertar(e, b, 'mover')}
+                onPointerMove={mover}
+                onPointerUp={() => largar(b)}
+                onPointerCancel={cancelar}
+                onContextMenu={(e) => e.preventDefault()}
+                onKeyDown={(e: KeyboardEvent) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    abrir(b)
                   }
-                >
-                  <span className={`nome-do-bloco${l.b.tarefa_estado === 'feita' ? ' riscado' : ''}`}>
-                    {l.b.tarefa_id && l.b.tarefa_estado !== 'feita' && (
-                      <ChipDePrioridade prioridade={l.b.tarefa_prioridade} />
-                    )}
-                    {l.b.titulo}
+                }}
+              >
+                <span className="conteudo-do-bloco">
+                  <span className={feita ? 'nome-do-bloco riscado' : 'nome-do-bloco'}>
+                    {b.tarefa_id && !feita && <ChipDePrioridade prioridade={b.tarefa_prioridade} />}
+                    {b.titulo}
                   </span>
                   <small>
-                    {l.b.area && <i className="ponto-da-area" style={{ background: corDaArea(l.b.area) }} />}
-                    {[
-                      duracao(l.b.duracao_min),
-                      l.b.tarefa && l.b.tarefa !== l.b.titulo && `tarefa: ${l.b.tarefa}`,
-                      !l.b.tarefa && l.b.area,
-                      l.sobrepoe && 'sobrepõe o bloco anterior',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
+                    {deMinutos(p.inicio)}–{deMinutos(p.fim)}
+                    {!curto && b.area && ` · ${b.area}`}
                   </small>
-                </button>
-                {l.b.tarefa_id && (
+                </span>
+                {b.tarefa_id && (
                   <button
                     type="button"
-                    className={l.b.tarefa_estado === 'feita' ? 'marcar-tarefa feita' : 'marcar-tarefa'}
-                    aria-label={
-                      l.b.tarefa_estado === 'feita' ? `Reabrir ${l.b.tarefa}` : `Concluir a tarefa ${l.b.tarefa}`
-                    }
-                    onClick={() => marcarTarefa(l.b)}
+                    className={feita ? 'marcar-tarefa feita' : 'marcar-tarefa'}
+                    aria-label={feita ? `Reabrir ${b.tarefa}` : `Concluir a tarefa ${b.tarefa}`}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onPointerUp={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      void marcarTarefa(b)
+                    }}
                   >
-                    {l.b.tarefa_estado === 'feita' && <Visto />}
+                    {feita && <Visto />}
                   </button>
                 )}
-              </li>
-            ),
-          )}
-        </ol>
-      )}
+                <span className="alca" aria-hidden="true" onPointerDown={(e) => apertar(e, b, 'esticar')} />
+              </div>
+            )
+          })}
 
-      {lista.length > 0 && (
-        <div className="pe-dos-blocos">
-          <button type="button" className="botao pequeno" onClick={() => novo()}>
-            + Bloco
-          </button>
-          <p className="ajuda">
-            {duracao(totalPlanejado)} em blocos
-            {pd?.plano_em &&
-              ` · plano pronto às ${hora(pd.plano_em)}${pd.replanejado_em ? `, replanejado às ${hora(pd.replanejado_em)}` : ''}`}
-          </p>
-          {!pd?.plano_em && (
-            <button type="button" className="botao pequeno principal" onClick={planoPronto}>
-              Plano pronto
-            </button>
+          {ehHoje && agora >= comeco * 60 && agora <= termino * 60 && (
+            <i className="linha-do-agora" style={{ top: yDe(agora) }} aria-hidden="true" />
           )}
         </div>
-      )}
-      {lista.length > 0 && !pd?.plano_em && (
-        <p className="ajuda pequena dica-do-plano">
-          Plano pronto guarda esta versão para comparar no fim do dia. Depois, os blocos continuam podendo mudar.
+      </div>
+
+      <div className="pe-dos-blocos">
+        <p className="ajuda">
+          {lista.length === 0 ? 'Toque num horário para criar um bloco.' : `${duracao(totalPlanejado)} em blocos`}
+          {pd?.plano_em &&
+            ` · plano pronto às ${hora(pd.plano_em)}${pd.replanejado_em ? `, replanejado às ${hora(pd.replanejado_em)}` : ''}`}
+        </p>
+        {lista.length > 0 && !pd?.plano_em && (
+          <button
+            type="button"
+            className="botao pequeno principal"
+            onClick={planoPronto}
+            aria-describedby="dica-do-plano"
+          >
+            Plano pronto
+          </button>
+        )}
+      </div>
+      {lista.length > 0 && (
+        <p className="ajuda pequena dica-do-plano" id="dica-do-plano">
+          Arraste para mover ou pela borda de baixo para mudar a duração (no celular, segure antes).
+          {!pd?.plano_em && ' Plano pronto guarda esta versão para comparar no fim do dia.'}
         </p>
       )}
 
