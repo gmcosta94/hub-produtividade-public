@@ -7,6 +7,7 @@ import { NOME_DO_MODO, textoDoErro, useAreas, useConsulta, type Ir, type Modo } 
 import { Texto } from '../componentes/Texto'
 import { FolhaDoCadastro } from './CadastroDeHabitos'
 import { Habitos } from './Habitos'
+import { TituloDaTela } from '../componentes/Titulos'
 
 type Painel = {
   id: number
@@ -50,7 +51,9 @@ export function Areas({ areaId, ir }: { areaId?: number; ir: Ir }) {
   const emFoco = areas.filter((a) => a.modo === 'foco')
   return (
     <main>
-      <h1 className="titulo-tela">Áreas</h1>
+      <TituloDaTela tela="areas" ir={ir}>
+        Áreas
+      </TituloDaTela>
       <p className="ajuda">
         Tudo mapeado, pouco em foco.{' '}
         {emFoco.length === 0
@@ -80,7 +83,7 @@ export function Areas({ areaId, ir }: { areaId?: number; ir: Ir }) {
               {a.objetivos && <small>Objetivo: {a.objetivos}</small>}
               {a.habitos_de_base > 0 && (
                 <small>
-                  Padrão mínimo: {a.habitos_de_base_cumpridos} de {a.habitos_de_base} cumpridos na semana
+                  Rotina: {a.habitos_de_base_cumpridos} de {a.habitos_de_base} na meta da semana
                 </small>
               )}
             </button>
@@ -243,8 +246,8 @@ function PaginaDaArea({ area, ir, aoMudar }: { area: Painel; ir: Ir; aoMudar: ()
             </label>
             <p className="ajuda">
               {area.habitos_de_base > 0
-                ? `Acompanhado por ${plural(area.habitos_de_base, 'hábito', 'hábitos')} de padrão mínimo.`
-                : 'Nenhum hábito acompanha o padrão mínimo. Crie um ao lado e marque "Padrão mínimo".'}
+                ? `Sustentado por ${plural(area.habitos_de_base, 'hábito', 'hábitos')} de rotina.`
+                : 'Nenhum hábito de rotina nesta área ainda. Crie um ao lado.'}
             </p>
           </section>
 

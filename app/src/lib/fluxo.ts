@@ -81,14 +81,14 @@ export const ELOS: Record<IdDoElo, Elo> = {
   },
   semana: {
     id: 'semana',
-    nome: 'Semana',
-    titulo: 'Plano da semana',
-    faz: 'O quadro das tarefas: Backlog, A fazer, Fazendo, Em revisão e Feito. A revisão ao fechar alimenta a seguinte e sobe para o ciclo.',
+    nome: 'Sprint',
+    titulo: 'Sprint (1 ou 2 semanas)',
+    faz: 'O quadro das tarefas: Backlog, A fazer, Fazendo, Em revisão e Feito. O tamanho se escolhe no ciclo. A revisão ao fechar alimenta a seguinte e sobe para o ciclo.',
     pilar: 'escalas',
     ligacoes: [
       { com: 'ciclo', como: 'puxa os objetivos e a única coisa' },
       { com: 'tarefas', como: 'traz as tarefas para o quadro' },
-      { com: 'dia', como: 'cada dia sai da semana' },
+      { com: 'dia', como: 'cada dia sai da sprint' },
     ],
     parametros: ['fazendo_max'],
     tela: 'plano',
@@ -97,10 +97,10 @@ export const ELOS: Record<IdDoElo, Elo> = {
     id: 'dia',
     nome: 'Dia',
     titulo: 'Plano do dia',
-    faz: 'A única coisa de hoje e os blocos de tempo, que podem atender a tarefas da semana. Os rituais de início e de fim abrem e fecham o dia.',
+    faz: 'A única coisa de hoje e os blocos de tempo, que podem atender a tarefas da sprint. Os rituais de início e de fim abrem e fecham o dia.',
     pilar: 'escalas',
     ligacoes: [
-      { com: 'semana', como: 'sai da semana; o que sobra volta para ela' },
+      { com: 'semana', como: 'sai da sprint; o que sobra volta para ela' },
       { com: 'tarefas', como: 'um bloco pode atender a uma tarefa' },
       { com: 'foco', como: 'as sessões acontecem dentro dos blocos' },
     ],
@@ -178,11 +178,11 @@ export const ELOS: Record<IdDoElo, Elo> = {
     id: 'tarefas',
     nome: 'Tarefas',
     titulo: 'Tarefas',
-    faz: 'A próxima ação, de um projeto ou de uma área. Desce para a semana e para os blocos do dia; o que não foi feito sobe de volta.',
+    faz: 'A próxima ação, de um projeto ou de uma área. Desce para a sprint e para os blocos do dia; o que não foi feito sobe de volta.',
     pilar: 'escalas',
     ligacoes: [
       { com: 'projetos', como: 'pertencem a um projeto ou a uma área' },
-      { com: 'semana', como: 'são escolhidas para a semana' },
+      { com: 'semana', como: 'são escolhidas para a sprint' },
       { com: 'dia', como: 'um bloco do dia atende a uma tarefa' },
       { com: 'captura', como: 'chegam pela entrada' },
     ],
@@ -340,3 +340,52 @@ export const SETAS: Seta[] = [
     d: `M${x0('dia') + 20} ${y1('dia')} L${x0('dia') + 20} ${ym('foco')} L${x0('foco') - P} ${ym('foco')}`,
   },
 ]
+
+// As vizinhas de cada tela, mostradas sob o título: nenhuma tela fica solta.
+// "nome" é como a vizinha se chama vista desta tela (o Plano pode ser o ciclo
+// ou a sprint); "como" diz a ligação.
+export const VIZINHAS: Record<Tela, { tela: Tela; nome: string; como: string }[]> = {
+  hoje: [
+    { tela: 'plano', nome: 'Sprint', como: 'o dia sai da sprint' },
+    { tela: 'habitos', nome: 'Hábitos', como: 'os hábitos se marcam no dia' },
+    { tela: 'foco', nome: 'Foco', como: 'as sessões acontecem nos blocos' },
+  ],
+  habitos: [
+    { tela: 'areas', nome: 'Áreas', como: 'cada hábito é de uma área' },
+    { tela: 'plano', nome: 'Ciclo', como: 'o ciclo escolhe os em construção' },
+    { tela: 'hoje', nome: 'Hoje', como: 'marcados no dia' },
+  ],
+  tarefas: [
+    { tela: 'plano', nome: 'Sprint', como: 'o mesmo quadro da sprint' },
+    { tela: 'areas', nome: 'Áreas', como: 'cada projeto é de uma área' },
+    { tela: 'notas', nome: 'Notas', como: 'projetos guardam notas' },
+  ],
+  notas: [
+    { tela: 'areas', nome: 'Áreas', como: 'é o A do PARA' },
+    { tela: 'tarefas', nome: 'Projetos', como: 'é o P do PARA' },
+  ],
+  areas: [
+    { tela: 'plano', nome: 'Ciclo', como: 'o ciclo põe poucas em foco' },
+    { tela: 'habitos', nome: 'Hábitos', como: 'cada área tem os seus' },
+    { tela: 'tarefas', nome: 'Projetos', como: 'cada área tem os seus' },
+    { tela: 'notas', nome: 'Notas', como: 'cada área tem as suas' },
+  ],
+  plano: [
+    { tela: 'sistema', nome: 'Constituição', como: 'segue os pilares e os limites' },
+    { tela: 'areas', nome: 'Áreas', como: 'o ciclo escolhe o foco' },
+    { tela: 'hoje', nome: 'Hoje', como: 'a sprint desce para o dia' },
+  ],
+  assistente: [
+    { tela: 'plano', nome: 'Sprint', como: 'revisa a sprint' },
+    { tela: 'sistema', nome: 'Constituição', como: 'lê os pilares e os limites' },
+  ],
+  sistema: [
+    { tela: 'plano', nome: 'Plano', como: 'executa as escalas' },
+    { tela: 'areas', nome: 'Áreas', como: 'o primeiro pilar' },
+    { tela: 'hoje', nome: 'Hoje', como: 'onde tudo acontece' },
+  ],
+  foco: [
+    { tela: 'hoje', nome: 'Hoje', como: 'as sessões começam no dia' },
+    { tela: 'areas', nome: 'Áreas', como: 'cada sessão é de uma área' },
+  ],
+}

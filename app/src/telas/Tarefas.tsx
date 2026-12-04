@@ -3,10 +3,12 @@ import { supabase } from '../lib/supabase'
 import { corDaArea } from '../lib/areas'
 import { Folha } from '../componentes/Folha'
 import { hoje, inicioDaSemana } from '../lib/datas'
+import { useSprint } from '../lib/sprint'
 import { textoDoErro, useAreas, useConsulta, type Area, type Ir } from '../lib/dados'
-import { FolhaDaTarefa, NavegarSemana, QuadroDaSemana, type PedidoDeTarefa } from './Semana'
+import { FolhaDaTarefa, NavegarSprint, QuadroDaSemana, type PedidoDeTarefa } from './Semana'
 import { CAMPOS_DA_TAREFA, colunaDa, type Tarefa } from '../lib/tarefas'
 import { useObjetivosDoCiclo, type ObjetivoDoCiclo } from '../lib/objetivos'
+import { TituloDaTela, TituloDoBloco } from '../componentes/Titulos'
 
 type EstadoDoProjeto = 'algum_dia' | 'ativo' | 'pausado' | 'concluido'
 type Projeto = {
@@ -68,7 +70,9 @@ export function Tarefas({ projetoId, ir }: { projetoId?: number; ir: Ir }) {
 
   return (
     <main>
-      <h1 className="titulo-tela">Projetos e Tarefas</h1>
+      <TituloDaTela tela="tarefas" ir={ir}>
+        Projetos e Tarefas
+      </TituloDaTela>
       <Entrada
         areas={areas}
         objetivos={objetivos.dados ?? []}
@@ -127,7 +131,9 @@ function Entrada({
   const [decidindo, setDecidindo] = useState<{ item: Tarefa; como: 'tarefa' | 'projeto' } | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const lista = itens.dados ?? []
-  const semana = inicioDaSemana(hoje())
+  // O banco leva qualquer dia da sprint para o início dela.
+  const sprint = useSprint(hoje())
+  const semana = sprint.dados?.inicio ?? inicioDaSemana(hoje())
 
   async function capturar(titulo: string) {
     const { error } = await supabase.from('tarefa').insert({ titulo })
@@ -156,9 +162,9 @@ function Entrada({
 
   return (
     <section className="bloco primeiro faixa-entrada">
-      <h2 className="titulo-bloco">
+      <TituloDoBloco icone="entrada">
         Entrada <small>{lista.length === 0 ? 'vazia' : lista.length}</small>
-      </h2>
+      </TituloDoBloco>
       <Captura rotulo="Capturar uma tarefa ou ideia" aoCriar={capturar} />
       {erro && (
         <p className="erro" role="alert">
@@ -209,6 +215,7 @@ function Entrada({
       {decidindo?.como === 'tarefa' && (
         <FolhaDaTarefa
           inicio={semana}
+          fim={sprint.dados?.fim}
           tarefa={decidindo.item}
           colunaInicial="backlog"
           objetivoInicial={null}
@@ -305,7 +312,7 @@ function QuadroDeProjetos({
 
   return (
     <section className="bloco faixa-projetos">
-      <h2 className="titulo-bloco">Projetos</h2>
+      <TituloDoBloco icone="projetos">Projetos</TituloDoBloco>
       <p className="ajuda">
         Ativos:{' '}
         {[
@@ -321,7 +328,7 @@ function QuadroDeProjetos({
           {' '}
           · total {ativos.length} de {limiteTotal}
         </span>
-        . Projeto ativo sem tarefa na semana fica marcado: falta a próxima ação.
+        . Projeto ativo sem tarefa na sprint fica marcado: falta a próxima ação.
       </p>
       {erro && (
         <p className="erro" role="alert">
@@ -406,8 +413,8 @@ function QuadroDeProjetos({
                         {x.estado === 'ativo' && (
                           <small className={x.tarefas_na_semana === 0 ? 'sem-proxima-acao' : undefined}>
                             {x.tarefas_na_semana === 0
-                              ? 'sem próxima ação nesta semana'
-                              : `${x.tarefas_na_semana} ${x.tarefas_na_semana === 1 ? 'tarefa' : 'tarefas'} na semana`}
+                              ? 'sem próxima ação nesta sprint'
+                              : `${x.tarefas_na_semana} ${x.tarefas_na_semana === 1 ? 'tarefa' : 'tarefas'} na sprint`}
                           </small>
                         )}
                       </button>
@@ -442,7 +449,7 @@ function QuadroDeProjetos({
   )
 }
 
-// ── Tarefas da semana ───────────────────────────────────────────────────────
+// ── Tarefas da sprint ────────────────────────────────────────────────────────
 
 function TarefasDaSemana({
   objetivos,
@@ -457,19 +464,21 @@ function TarefasDaSemana({
   versao: number
   aoMudar: () => void
 }) {
-  const atual = inicioDaSemana(hoje())
-  const [inicio, setInicio] = useState(atual)
+  const [dia, setDia] = useState(hoje())
+  const sprint = useSprint(dia)
+  if (!sprint.dados) return null
   return (
     <section className="bloco faixa-tarefas">
-      <NavegarSemana inicio={inicio} atual={atual} aoMudar={setInicio} />
+      <NavegarSprint sprint={sprint.dados} aoMudar={setDia} />
       <p className="ajuda">
         O mesmo quadro do Plano: o que muda aqui muda lá.{' '}
         <button type="button" className="link" onClick={() => ir({ tela: 'plano' })}>
-          Planejar a semana no Plano
+          Planejar a sprint no Plano
         </button>
       </p>
       <QuadroDaSemana
-        inicio={inicio}
+        inicio={sprint.dados.inicio}
+        fim={sprint.dados.fim}
         objetivos={objetivos}
         areas={areas}
         ir={ir}
@@ -519,7 +528,10 @@ function PaginaDoProjeto({
   const [editando, setEditando] = useState<Tarefa | PedidoDeTarefa | null>(null)
   const [editandoProjeto, setEditandoProjeto] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
-  const semana = inicioDaSemana(hoje())
+  const sprint = useSprint(hoje())
+  const semana = sprint.dados?.inicio ?? inicioDaSemana(hoje())
+  const fim = sprint.dados?.fim ?? semana
+  const naSprint = (t: Tarefa) => Boolean(t.semana && t.semana >= semana && t.semana <= fim)
   const abertas = (tarefas.dados ?? []).filter((t) => t.estado !== 'feita')
   const feitas = (tarefas.dados ?? []).filter((t) => t.estado === 'feita')
   const coluna = colunaDoProjeto(projeto)
@@ -561,14 +573,14 @@ function PaginaDoProjeto({
   const ondeEsta = (t: Tarefa) =>
     t.estado === 'entrada'
       ? 'na entrada'
-      : t.semana === semana
+      : naSprint(t)
         ? t.em_revisao
           ? 'em revisão'
           : t.em_andamento
             ? 'fazendo'
-            : 'nesta semana'
+            : 'nesta sprint'
         : t.semana
-          ? 'ficou de semana anterior'
+          ? 'ficou de sprint anterior'
           : 'no backlog'
 
   return (
@@ -608,11 +620,11 @@ function PaginaDoProjeto({
       <div className="colunas larga-estreita">
         <div className="coluna">
           <section className="bloco primeiro">
-            <h2 className="titulo-bloco">
+            <TituloDoBloco icone="tarefas">
               Tarefas · {abertas.length} abertas, {feitas.length} feitas
-            </h2>
-            {projeto.estado === 'ativo' && !abertas.some((t) => t.semana === semana) && (
-              <p className="ajuda aviso">Sem próxima ação nesta semana. Qual é o próximo passo?</p>
+            </TituloDoBloco>
+            {projeto.estado === 'ativo' && !abertas.some(naSprint) && (
+              <p className="ajuda aviso">Sem próxima ação nesta sprint. Qual é o próximo passo?</p>
             )}
             {(tarefas.dados ?? []).length > 0 && (
               <ul className="lista">
@@ -637,7 +649,7 @@ function PaginaDoProjeto({
         </div>
         <div className="coluna">
           <section className="bloco primeiro">
-            <h2 className="titulo-bloco">Notas do projeto</h2>
+            <TituloDoBloco icone="notas">Notas do projeto</TituloDoBloco>
             {(notas.dados ?? []).length > 0 && (
               <ul className="lista">
                 {(notas.dados ?? []).map((n) => (
@@ -682,8 +694,9 @@ function PaginaDoProjeto({
         <FolhaDaTarefa
           key={'id' in editando ? editando.id : 'nova'}
           inicio={semana}
+          fim={fim}
           tarefa={'id' in editando ? editando : null}
-          colunaInicial={'id' in editando ? colunaDa(editando, semana) : editando.coluna}
+          colunaInicial={'id' in editando ? colunaDa(editando, semana, fim) : editando.coluna}
           objetivoInicial={'id' in editando ? editando.objetivo_id : null}
           projetoInicial={projeto.id}
           objetivos={objetivos}

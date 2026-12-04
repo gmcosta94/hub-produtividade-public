@@ -1,0 +1,74 @@
+import type { ReactNode } from 'react'
+import type { Ir, Tela } from '../lib/dados'
+import { VIZINHAS } from '../lib/fluxo'
+import { Icone, type NomeDoIcone } from './Icones'
+
+// O título da tela: o ícone dela num selo e, abaixo, as telas vizinhas.
+// "lado" fica à direita (data, rituais, botões).
+export function TituloDaTela({
+  tela,
+  ir,
+  antes,
+  lado,
+  children,
+}: {
+  tela: Tela
+  ir?: Ir
+  antes?: ReactNode
+  lado?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <header className="cabeca-da-tela">
+      <span className="selo-da-tela" aria-hidden="true">
+        <Icone nome={tela} tamanho={22} />
+      </span>
+      <div className="nome-da-tela">
+        {antes}
+        <h1 className="titulo-tela">{children}</h1>
+        {ir && <Vizinhas tela={tela} ir={ir} />}
+      </div>
+      {lado && <div className="lado-da-tela">{lado}</div>}
+    </header>
+  )
+}
+
+function Vizinhas({ tela, ir }: { tela: Tela; ir: Ir }) {
+  return (
+    <nav className="vizinhas" aria-label="Liga com">
+      <Icone nome="liga" tamanho={14} />
+      {VIZINHAS[tela].map((v) => (
+        <button
+          key={v.nome}
+          type="button"
+          title={v.como}
+          aria-label={`${v.nome}: ${v.como}`}
+          onClick={() => ir({ tela: v.tela })}
+        >
+          {v.nome}
+        </button>
+      ))}
+    </nav>
+  )
+}
+
+// O título de uma seção: ícone, nome e, à direita, a ação que pertence a ela.
+export function TituloDoBloco({
+  icone,
+  acao,
+  children,
+}: {
+  icone: NomeDoIcone
+  acao?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <div className="cabeca-do-bloco">
+      <h2 className="titulo-bloco com-icone">
+        <Icone nome={icone} tamanho={18} />
+        <span>{children}</span>
+      </h2>
+      {acao && <div className="acao-do-bloco">{acao}</div>}
+    </div>
+  )
+}

@@ -7,14 +7,10 @@ import { Texto } from '../componentes/Texto'
 import { Habitos } from './Habitos'
 import { textoDoErro, useAreas, useConsulta, type Area, type Ir } from '../lib/dados'
 import { Foco } from './Foco'
-import { corDaArea } from '../lib/areas'
-import { porPrioridade, type Prioridade } from '../lib/prioridade'
-import { ChipDePrioridade } from '../componentes/Prioridade'
 import { BlocosDoDia } from './BlocosDoDia'
+import { TituloDaTela, TituloDoBloco } from '../componentes/Titulos'
 
-type Tamanho = 'minimo' | 'normal' | 'cheio'
 type DiaLinha = {
-  tamanho: Tamanho
   destaque: string | null
   destaque_area_id: number | null
   destaque_feito: boolean
@@ -22,21 +18,6 @@ type DiaLinha = {
 type DiaCompleto = DiaLinha & { inicio_em: string | null; encerrado_em: string | null }
 type ChaveDoRitual = 'ritual_inicio' | 'ritual_fim'
 type Ritual = { chave: ChaveDoRitual; titulo: string; corpo: string | null }
-type Tarefa = {
-  id: number
-  titulo: string
-  estado: string
-  area: string | null
-  projeto: string | null
-  prioridade: Prioridade | null
-}
-
-const TAMANHOS: { id: Tamanho; nome: string; ajuda: string }[] = [
-  { id: 'minimo', nome: 'Mínimo', ajuda: 'Dia mínimo: só o destaque, e os hábitos valem na versão mínima.' },
-  { id: 'normal', nome: 'Normal', ajuda: 'Dia normal: o destaque e os espaços do dia.' },
-  { id: 'cheio', nome: 'Cheio', ajuda: 'Dia cheio: há energia e tempo para ir além do combinado.' },
-]
-
 // A tela do dia: junta o que os outros módulos têm para hoje.
 export function Hoje({ ir }: { ir: Ir }) {
   const data = hoje()
@@ -45,31 +26,14 @@ export function Hoje({ ir }: { ir: Ir }) {
     () =>
       supabase
         .from('dia')
-        .select('tamanho, destaque, destaque_area_id, destaque_feito, inicio_em, encerrado_em')
+        .select('destaque, destaque_area_id, destaque_feito, inicio_em, encerrado_em')
         .eq('data', data)
         .maybeSingle(),
     [data],
   )
-  const tarefas = useConsulta<Tarefa[]>(
-    () =>
-      supabase
-        .from('v_tarefa')
-        .select('id, titulo, estado, area, projeto, prioridade')
-        .eq('dia', data)
-        .in('estado', ['aberta', 'feita'])
-        .order('id'),
-    [data],
-  )
   const entrada = useConsulta<{ id: number }[]>(() => supabase.from('tarefa').select('id').eq('estado', 'entrada'))
-  const espacos = useConsulta<{ valor: number } | null>(() =>
-    supabase.from('parametro').select('valor').eq('chave', 'espacos_extras_dia').maybeSingle(),
-  )
   const [captura, setCaptura] = useState('')
-  const [tamanhoEscolhido, setTamanhoEscolhido] = useState<Tamanho | null>(null)
-  const tamanho = tamanhoEscolhido ?? dia.dados?.tamanho ?? 'normal'
   const [erro, setErro] = useState<string | null>(null)
-  // Marcar uma tarefa aqui ou num bloco atualiza o outro lado.
-  const [versaoDasTarefas, setVersaoDasTarefas] = useState(0)
 
   async function capturar(e: FormEvent) {
     e.preventDefault()
@@ -81,36 +45,28 @@ export function Hoje({ ir }: { ir: Ir }) {
     entrada.recarregar()
   }
 
-  async function mudarTarefa(t: Tarefa, mudanca: { estado?: string; dia?: null }) {
-    const { error } = await supabase.from('tarefa').update(mudanca).eq('id', t.id)
-    setErro(error ? textoDoErro(error, 'Não foi possível salvar a tarefa.') : null)
-    tarefas.recarregar()
-    setVersaoDasTarefas((v) => v + 1)
-  }
-
-  const limite = espacos.dados?.valor ?? null
-  const doDia = [...(tarefas.dados ?? [])].sort((a, b) =>
-    a.estado === b.estado ? porPrioridade(a, b) : a.estado === 'feita' ? 1 : -1,
-  )
   const naEntrada = entrada.dados?.length ?? 0
 
   return (
     <main className="hoje">
-      <header className="cabecalho-do-dia">
-        <div>
-          <p className="data">{porExtenso(data)}</p>
-          <h1 className="titulo-tela">Hoje</h1>
-        </div>
-        {dia.carregou && (
-          <Rituais
-            data={data}
-            inicioEm={dia.dados?.inicio_em ?? null}
-            encerradoEm={dia.dados?.encerrado_em ?? null}
-            aoMudar={dia.recarregar}
-            ir={ir}
-          />
-        )}
-      </header>
+      <TituloDaTela
+        tela="hoje"
+        ir={ir}
+        antes={<p className="data">{porExtenso(data)}</p>}
+        lado={
+          dia.carregou && (
+            <Rituais
+              data={data}
+              inicioEm={dia.dados?.inicio_em ?? null}
+              encerradoEm={dia.dados?.encerrado_em ?? null}
+              aoMudar={dia.recarregar}
+              ir={ir}
+            />
+          )
+        }
+      >
+        Hoje
+      </TituloDaTela>
 
       {erro && (
         <p className="erro" role="alert">
@@ -120,55 +76,16 @@ export function Hoje({ ir }: { ir: Ir }) {
 
       <div className="colunas">
         <div className="coluna">
-          {dia.carregou && (
-            <CartaoDoDia data={data} inicial={dia.dados} areas={areas} aoMudarTamanho={setTamanhoEscolhido} />
-          )}
+          {dia.carregou && <CartaoDoDia data={data} inicial={dia.dados} areas={areas} />}
 
-          <section className="bloco">
-            <h2 className="titulo-bloco">Espaços{limite !== null && ` · ${doDia.length} de ${limite}`}</h2>
-            {doDia.length > 0 && (
-              <ul className="lista">
-                {doDia.map((t) => (
-                  <li key={t.id}>
-                    <button
-                      type="button"
-                      className={t.estado === 'feita' ? 'marcar-tarefa feita' : 'marcar-tarefa'}
-                      aria-label={t.estado === 'feita' ? `Reabrir ${t.titulo}` : `Concluir ${t.titulo}`}
-                      onClick={() => mudarTarefa(t, { estado: t.estado === 'feita' ? 'aberta' : 'feita' })}
-                    >
-                      {t.estado === 'feita' && <Visto />}
-                    </button>
-                    <span className="item">
-                      <span className={t.estado === 'feita' ? 'riscado' : undefined}>
-                        {t.estado !== 'feita' && <ChipDePrioridade prioridade={t.prioridade} />}
-                        {t.titulo}
-                      </span>
-                      {(t.projeto ?? t.area) && (
-                        <small>
-                          {t.area && <i className="ponto-da-area" style={{ background: corDaArea(t.area) }} />}
-                          {t.projeto ?? t.area}
-                        </small>
-                      )}
-                    </span>
-                    {t.estado !== 'feita' && (
-                      <button type="button" className="link" onClick={() => mudarTarefa(t, { dia: null })}>
-                        tirar
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {limite !== null &&
-              Array.from({ length: Math.max(0, limite - doDia.length) }, (_, i) => (
-                <button key={i} type="button" className="vaga" onClick={() => ir({ tela: 'tarefas' })}>
-                  Espaço livre · escolher em Tarefas
-                </button>
-              ))}
+          <BlocosDoDia areas={areas} />
+
+          <section className="bloco captura-do-dia">
+            <TituloDoBloco icone="entrada">Capturar</TituloDoBloco>
             <form className="captura" onSubmit={capturar}>
               <input
                 aria-label="Capturar uma tarefa ou ideia"
-                placeholder="Capturar uma tarefa ou ideia"
+                placeholder="Uma tarefa ou ideia, para decidir depois"
                 value={captura}
                 onChange={(e) => setCaptura(e.target.value)}
               />
@@ -185,24 +102,20 @@ export function Hoje({ ir }: { ir: Ir }) {
               </p>
             )}
           </section>
-
-          <BlocosDoDia areas={areas} versao={versaoDasTarefas} aoMudarTarefa={tarefas.recarregar} />
         </div>
         <div className="coluna">
           <section className="bloco">
-            <h2 className="titulo-bloco">Hábitos{tamanho === 'minimo' && ' · um toque marca a versão mínima'}</h2>
-            <Habitos
-              embutido
-              soHoje
-              agruparPor="peso"
-              marcarComo={tamanho === 'minimo' ? 'minimo' : 'feito'}
-              mostrarMinima={tamanho === 'minimo'}
-            />
-            <p className="ajuda">
-              <button type="button" className="link" onClick={() => ir({ tela: 'habitos' })}>
-                Ver a semana e os outros dias ›
-              </button>
-            </p>
+            <TituloDoBloco
+              icone="habitos"
+              acao={
+                <button type="button" className="link" onClick={() => ir({ tela: 'habitos' })}>
+                  semana e outros dias ›
+                </button>
+              }
+            >
+              Hábitos
+            </TituloDoBloco>
+            <Habitos embutido soHoje agruparPor="peso" />
           </section>
 
           <Foco embutido aoVerHistorico={() => ir({ tela: 'foco' })} />
@@ -212,20 +125,9 @@ export function Hoje({ ir }: { ir: Ir }) {
   )
 }
 
-function CartaoDoDia({
-  data,
-  inicial,
-  areas,
-  aoMudarTamanho,
-}: {
-  data: string
-  inicial: DiaLinha | null
-  areas: Area[]
-  aoMudarTamanho: (t: Tamanho) => void
-}) {
-  // Só os quatro campos deste cartão: os horários dos rituais são gravados à parte.
+function CartaoDoDia({ data, inicial, areas }: { data: string; inicial: DiaLinha | null; areas: Area[] }) {
+  // Só os campos deste cartão: os horários dos rituais são gravados à parte.
   const [linha, setLinha] = useState<DiaLinha>({
-    tamanho: inicial?.tamanho ?? 'normal',
     destaque: inicial?.destaque ?? null,
     destaque_area_id: inicial?.destaque_area_id ?? null,
     destaque_feito: inicial?.destaque_feito ?? false,
@@ -251,25 +153,6 @@ function CartaoDoDia({
 
   return (
     <>
-      <div className="segmentos tamanho-do-dia" role="radiogroup" aria-label="Tamanho do dia">
-        {TAMANHOS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="radio"
-            aria-checked={linha.tamanho === t.id}
-            className={linha.tamanho === t.id ? 'ativo' : undefined}
-            title={t.ajuda}
-            onClick={() => {
-              aoMudarTamanho(t.id)
-              void salvar({ tamanho: t.id })
-            }}
-          >
-            {t.nome}
-          </button>
-        ))}
-      </div>
-      {linha.tamanho === 'minimo' && <p className="ajuda">{TAMANHOS[0].ajuda}</p>}
       <section className="unica-coisa">
         <p className="rotulo-ambar">
           <i aria-hidden="true" />A única coisa

@@ -14,6 +14,7 @@ import {
   type IdDoElo,
   type IdDoPilar,
 } from '../lib/fluxo'
+import { TituloDaTela, TituloDoBloco } from '../componentes/Titulos'
 
 type Parametro = { chave: string; valor: number; unidade: string | null; descricao: string | null }
 type Tecnica = { id: number; titulo: string; pilar: IdDoPilar | null }
@@ -49,7 +50,9 @@ export function Sistema({ textoId, ir }: { textoId?: number; ir: Ir }) {
 
   return (
     <main>
-      <h1 className="titulo-tela">Sistema</h1>
+      <TituloDaTela tela="sistema" ir={ir}>
+        Sistema
+      </TituloDaTela>
       <p className="ajuda">
         A Constituição diz o que precisa estar acontecendo: se os pilares estão de pé, você está no caminho certo. O
         Arsenal guarda as técnicas de como fazer cada um.
@@ -58,14 +61,14 @@ export function Sistema({ textoId, ir }: { textoId?: number; ir: Ir }) {
       <div className="colunas larga-estreita">
         <div className="coluna">
           <section className="bloco primeiro constituicao">
-            <h2 className="titulo-bloco">Constituição</h2>
+            <TituloDoBloco icone="sistema">Constituição</TituloDoBloco>
             {area.dados && (
               <Estrategias areaId={area.dados.id} constituicao tipos={['pilar']} abertosDeInicio="todos" />
             )}
           </section>
 
           <section className="bloco">
-            <h2 className="titulo-bloco">Como as peças se ligam</h2>
+            <TituloDoBloco icone="mapa">Como as peças se ligam</TituloDoBloco>
             <MapaDoHub selecionado={elo} aoSelecionar={(id) => setElo(id === elo ? null : id)} />
             <p className="legenda-do-mapa">
               <span>
@@ -99,7 +102,7 @@ export function Sistema({ textoId, ir }: { textoId?: number; ir: Ir }) {
           </section>
 
           <section className="bloco" ref={arsenal}>
-            <h2 className="titulo-bloco">Arsenal de técnicas</h2>
+            <TituloDoBloco icone="arsenal">Arsenal de técnicas</TituloDoBloco>
             <p className="ajuda">
               Como cumprir cada pilar. Muda a qualquer hora, sem emenda; o histórico de cada texto fica guardado.
             </p>
@@ -118,7 +121,7 @@ export function Sistema({ textoId, ir }: { textoId?: number; ir: Ir }) {
         </div>
 
         <section className="bloco coluna fixa">
-          <h2 className="titulo-bloco">Limites</h2>
+          <TituloDoBloco icone="limites">Limites</TituloDoBloco>
           {LIMITES.map((g) => {
             const doGrupo = g.chaves
               .map((c) => lista.find((p) => p.chave === c))

@@ -40,18 +40,8 @@ function useTelaLarga() {
 }
 
 // A semana que se repete durante o ciclo. Os blocos "para o ciclo" são o tempo
-// dos objetivos: a soma deles vira a capacidade da semana.
-export function SemanaBase({
-  cicloId,
-  areas,
-  margem,
-  aoMudar,
-}: {
-  cicloId: number
-  areas: AreaCurta[]
-  margem: number
-  aoMudar: () => void
-}) {
+// reservado aos objetivos.
+export function SemanaBase({ cicloId, areas, aoMudar }: { cicloId: number; areas: AreaCurta[]; aoMudar: () => void }) {
   const [copiou, setCopiou] = useState(false)
   const blocos = useConsulta<Bloco[]>(
     () =>
@@ -105,10 +95,6 @@ export function SemanaBase({
       <div className="numeros-da-semana-base">
         <p>
           <strong>{numero.format(Math.round(paraOCiclo * 10) / 10)} h</strong> por semana reservadas ao ciclo
-          <small>
-            o plano usa até {numero.format(Math.round(paraOCiclo * margem * 10) / 10)} h ({numero.format(margem * 100)}
-            %)
-          </small>
         </p>
         {porArea.size > 0 && (
           <p className="horas-por-area">

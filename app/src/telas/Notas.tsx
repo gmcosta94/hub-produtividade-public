@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { Texto } from '../componentes/Texto'
 import { textoDoErro, useAreas, useConsulta, type Ir } from '../lib/dados'
+import { TituloDaTela } from '../componentes/Titulos'
 
 type Categoria = 'projeto' | 'area' | 'recurso' | 'arquivo'
 type Resumo = {
@@ -55,7 +56,9 @@ export function Notas({ notaId, ir }: { notaId?: number; ir: Ir }) {
     <main className="notas">
       <div className={aberta ? 'lista-detalhe com-nota' : 'lista-detalhe'}>
         <div className="lado-lista">
-          <h1 className="titulo-tela">Notas</h1>
+          <TituloDaTela tela="notas" ir={ir}>
+            Notas
+          </TituloDaTela>
           <div className="captura">
             <input
               aria-label="Buscar nas notas"

@@ -129,7 +129,7 @@ export default function App() {
                 className={`grupo-${t.grupo}${telaDoMenu(rota.tela) === t.id ? ' ativo' : ''}`}
                 onClick={() => ir({ tela: t.id })}
               >
-                <i className="ponto-do-menu" aria-hidden="true" />
+                <Icone nome={t.id} tamanho={18} />
                 {t.nome}
               </button>
             ))}
@@ -185,7 +185,7 @@ export default function App() {
 
       <div className={`conteudo grupo-${grupoDa(rota.tela)}`}>
         {rota.tela === 'hoje' && <Hoje ir={ir} />}
-        {rota.tela === 'habitos' && <Habitos key={chave} diaInicial={rota.dia} />}
+        {rota.tela === 'habitos' && <Habitos key={chave} diaInicial={rota.dia} ir={ir} />}
         {rota.tela === 'tarefas' && <Tarefas key={chave} projetoId={rota.id} ir={ir} />}
         {rota.tela === 'notas' && <Notas key={chave} notaId={rota.id} ir={ir} />}
         {rota.tela === 'areas' && <Areas key={chave} areaId={rota.id} ir={ir} />}

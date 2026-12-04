@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { hoje, inicioDaSemana, intervaloDaSemana, somarDias } from '../lib/datas'
 import { mensagemDaFuncao, textoDoErro, useConsulta, type Ir, type Tela } from '../lib/dados'
+import { TituloDoBloco } from '../componentes/Titulos'
 
 type Observacao = { area: string; texto: string; evidencia: string }
 type Revisao = { id: number; semana: string; leitura: string; observacoes: Observacao[]; criado_em: string }
@@ -41,22 +42,20 @@ export function RevisaoDaSemana({ ir }: { ir: Ir }) {
   const [semana, setSemana] = useState(estaSemana)
   const [pedindo, setPedindo] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
-  const revisao = useConsulta<Revisao | null>(
-    () =>
-      supabase
-        .from('revisao')
-        .select('id, semana, leitura, observacoes, criado_em')
-        .order('criado_em', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+  const revisao = useConsulta<Revisao | null>(() =>
+    supabase
+      .from('revisao')
+      .select('id, semana, leitura, observacoes, criado_em')
+      .order('criado_em', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   )
-  const propostas = useConsulta<Proposta[]>(
-    () =>
-      supabase
-        .from('proposta')
-        .select('id, revisao_id, tipo, texto, motivo, estado')
-        .not('revisao_id', 'is', null)
-        .order('id'),
+  const propostas = useConsulta<Proposta[]>(() =>
+    supabase
+      .from('proposta')
+      .select('id, revisao_id, tipo, texto, motivo, estado')
+      .not('revisao_id', 'is', null)
+      .order('id'),
   )
 
   async function pedir() {
@@ -76,7 +75,7 @@ export function RevisaoDaSemana({ ir }: { ir: Ir }) {
 
   return (
     <section className="bloco">
-      <h2 className="titulo-bloco">Revisão da semana</h2>
+      <TituloDoBloco icone="revisao">Revisão da semana</TituloDoBloco>
       <div className="cartao">
         <p className="ajuda">Até três observações e três propostas sobre a semana. Leva até um minuto.</p>
         <div className="segmentos" role="radiogroup" aria-label="Semana da revisão">
@@ -143,7 +142,12 @@ export function RevisaoDaSemana({ ir }: { ir: Ir }) {
         ir={ir}
         aoMudar={propostas.recarregar}
       />
-      <ListaDePropostas titulo="De revisões anteriores, sem decisão" propostas={anteriores} ir={ir} aoMudar={propostas.recarregar} />
+      <ListaDePropostas
+        titulo="De revisões anteriores, sem decisão"
+        propostas={anteriores}
+        ir={ir}
+        aoMudar={propostas.recarregar}
+      />
 
       <details className="processo">
         <summary>Usar o Claude numa conversa à parte</summary>

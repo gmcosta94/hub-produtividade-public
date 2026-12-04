@@ -7,6 +7,8 @@ import { CadastroDeHabitos } from './CadastroDeHabitos'
 import { hoje } from '../lib/datas'
 import { numero } from '../lib/formato'
 import { NOME_DO_MODO, textoDoErro, useConsulta, type Ir, type Modo } from '../lib/dados'
+import { Icone } from '../componentes/Icones'
+import { TituloDaTela, TituloDoBloco } from '../componentes/Titulos'
 
 type Ciclo = {
   id: number
@@ -15,7 +17,7 @@ type Ciclo = {
   fim: string
   intencao: string | null
   unica_coisa: string | null
-  horas_livres: number | null
+  semanas_por_sprint: number
   planejado_em: string | null
 }
 type AreaDoPlano = { id: number; nome: string; modo: Modo; visao: string | null; padrao_minimo: string | null }
@@ -43,11 +45,11 @@ type Regra = {
 }
 
 const NIVEIS: Record<Nivel, string> = {
-  leve: 'Leve (1 a 2 h por semana)',
-  moderado: 'Moderado (3 a 4 h por semana)',
-  intenso: 'Intenso (5 h ou mais por semana)',
+  leve: 'Leve',
+  moderado: 'Moderado',
+  intenso: 'Intenso',
 }
-const PASSOS = ['Semana base', 'Áreas', 'Única coisa', 'Objetivos', 'Hábitos', 'Conferência'] as const
+const PASSOS = ['Áreas', 'Única coisa', 'Objetivos', 'Hábitos'] as const
 const br = (dia: string) => dia.split('-').reverse().join('/')
 const fasesQueFaltam = (o: Objetivo) =>
   [
@@ -83,12 +85,12 @@ export function Plano({ ir }: { ir: Ir }) {
   const [escolhida, setEscala] = useState<'ciclo' | 'semana' | null>(null)
   const listaDeAreas = areas.dados ?? []
   const planejando = Boolean(ciclo.dados && (guiado || !ciclo.dados.planejado_em))
-  // Com o ciclo planejado, o Plano abre na semana; senão, no ciclo.
+  // Com o ciclo planejado, o Plano abre na sprint; senão, no ciclo.
   const escala = escolhida ?? (ciclo.dados?.planejado_em && !guiado ? 'semana' : 'ciclo')
 
   const blocoDoCiclo = ciclo.carregou && (
     <section className="bloco">
-      <h2 className="titulo-bloco">Ciclo</h2>
+      <TituloDoBloco icone="plano">Ciclo</TituloDoBloco>
       {!ciclo.dados ? (
         <NovoCiclo
           aoCriar={() => {
@@ -121,7 +123,9 @@ export function Plano({ ir }: { ir: Ir }) {
 
   return (
     <main>
-      <h1 className="titulo-tela">Plano</h1>
+      <TituloDaTela tela="plano" ir={ir}>
+        Plano
+      </TituloDaTela>
 
       <div className="segmentos escalas-do-plano" role="tablist" aria-label="Escala do plano">
         {(['ciclo', 'semana'] as const).map((e) => (
@@ -133,7 +137,7 @@ export function Plano({ ir }: { ir: Ir }) {
             className={escala === e ? 'ativo' : undefined}
             onClick={() => setEscala(e)}
           >
-            {e === 'ciclo' ? 'Ciclo' : 'Semana'}
+            {e === 'ciclo' ? 'Ciclo' : 'Sprint'}
           </button>
         ))}
       </div>
@@ -143,7 +147,7 @@ export function Plano({ ir }: { ir: Ir }) {
           <>
             <PlanoSemanal ciclo={ciclo.dados} areas={listaDeAreas} ir={ir} />
             <p className="resumo-linha bloco">
-              <span>O dia (tamanho, única coisa e espaços) fica em Hoje; a revisão de sexta, em Assistente.</span>
+              <span>O dia (a única coisa e os blocos) fica em Hoje; a revisão da sprint, em Assistente.</span>
               <button type="button" className="link" onClick={() => ir({ tela: 'hoje' })}>
                 Abrir Hoje
               </button>
@@ -167,7 +171,10 @@ function VisaoDeLongoPrazo({ areas, aoMudar }: { areas: AreaDoPlano[]; aoMudar: 
   return (
     <details className="visao-norte" open={escritas < areas.length}>
       <summary>
-        <span className="titulo-bloco">Visão de longo prazo</span>
+        <span className="titulo-bloco com-icone">
+          <Icone nome="visao" tamanho={18} />
+          Visão de longo prazo
+        </span>
         <small>
           {escritas === areas.length
             ? 'o Norte de cada área'
@@ -253,6 +260,7 @@ function NovoCiclo({ aoCriar }: { aoCriar: () => void }) {
   const [inicio, setInicio] = useState(hoje())
   const [fim, setFim] = useState('')
   const [intencao, setIntencao] = useState('')
+  const [semanas, setSemanas] = useState(1)
   const [erro, setErro] = useState<string | null>(null)
 
   async function salvar(e: FormEvent) {
@@ -261,7 +269,7 @@ function NovoCiclo({ aoCriar }: { aoCriar: () => void }) {
     if (fim < inicio) return setErro('O fim vem depois do início.')
     const { error } = await supabase
       .from('ciclo')
-      .insert({ nome: nome.trim(), inicio, fim, intencao: intencao.trim() || null })
+      .insert({ nome: nome.trim(), inicio, fim, intencao: intencao.trim() || null, semanas_por_sprint: semanas })
     if (error) return setErro('Não foi possível abrir o ciclo.')
     aoCriar()
   }
@@ -269,9 +277,9 @@ function NovoCiclo({ aoCriar }: { aoCriar: () => void }) {
   return (
     <div className="cartao">
       <p className="ajuda">
-        Não há ciclo em andamento. Um ciclo é um período com poucas áreas em foco, uma única coisa e até dois objetivos
-        por área em foco. Ele tem o tamanho que o período pede: pode ser um mês, pode ser um trimestre. Depois de abrir,
-        o hub conduz o plano em seis passos.
+        Não há ciclo em andamento. Um ciclo é um período com poucas áreas em foco e uma única coisa. Ele tem o tamanho
+        que o período pede: um mês, um trimestre, um semestre. Dentro dele, o trabalho anda em sprints de 1 ou 2
+        semanas. Depois de abrir, o hub conduz o plano em quatro passos.
       </p>
       <form onSubmit={salvar}>
         <label>
@@ -292,6 +300,7 @@ function NovoCiclo({ aoCriar }: { aoCriar: () => void }) {
           Intenção: o que este período pede
           <textarea rows={2} value={intencao} onChange={(e) => setIntencao(e.target.value)} />
         </label>
+        <EscolherSprint valor={semanas} aoMudar={setSemanas} />
         {erro && <p className="erro">{erro}</p>}
         <div className="acoes">
           <button type="submit" className="principal">
@@ -300,6 +309,45 @@ function NovoCiclo({ aoCriar }: { aoCriar: () => void }) {
         </div>
       </form>
     </div>
+  )
+}
+
+// O tamanho da sprint neste ciclo: 1 ou 2 semanas.
+function EscolherSprint({ valor, aoMudar }: { valor: number; aoMudar: (n: number) => void }) {
+  return (
+    <div className="campo-com-rotulo">
+      <span className="rotulo">Sprint</span>
+      <div className="segmentos" role="radiogroup" aria-label="Tamanho da sprint">
+        {[1, 2].map((n) => (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={valor === n}
+            className={valor === n ? 'ativo' : undefined}
+            onClick={() => valor !== n && aoMudar(n)}
+          >
+            {n === 1 ? '1 semana' : '2 semanas'}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// A semana que se repete no ciclo: Hoje começa os blocos do dia por ela.
+function SemanaBaseDoCiclo({ ciclo, areas, aoMudar }: { ciclo: Ciclo; areas: AreaDoPlano[]; aoMudar: () => void }) {
+  return (
+    <details className="visao-norte semana-base-do-ciclo">
+      <summary>
+        <span className="titulo-bloco com-icone">
+          <Icone nome="relogio" tamanho={18} />
+          Semana base
+        </span>
+        <small>a semana que se repete; os blocos de Hoje começam por ela</small>
+      </summary>
+      <SemanaBase cicloId={ciclo.id} areas={areas} aoMudar={aoMudar} />
+    </details>
   )
 }
 
@@ -345,6 +393,7 @@ function PlanoGuiado({
           </small>
         </p>
         {ciclo.intencao && <p>{ciclo.intencao}</p>}
+        <EscolherSprint valor={ciclo.semanas_por_sprint} aoMudar={(n) => void mudarCiclo({ semanas_por_sprint: n })} />
       </div>
 
       <ol className="passos" aria-label="Passos do plano do ciclo">
@@ -369,12 +418,11 @@ function PlanoGuiado({
         </p>
       )}
 
-      {passo === 0 && <PassoSemanaBase ciclo={ciclo} areas={areas} aoMudarCiclo={aoMudarCiclo} />}
-      {passo === 1 && <PassoAreas areas={areas} aoMudar={aoMudarAreas} />}
-      {passo === 2 && <PassoUnicaCoisa ciclo={ciclo} areas={areas} mudarCiclo={mudarCiclo} />}
-      {passo === 3 && <PassoObjetivos ciclo={ciclo} areas={areas} />}
-      {passo === 4 && <PassoHabitos />}
-      {passo === 5 && (
+      {passo === 0 && <PassoAreas areas={areas} aoMudar={aoMudarAreas} />}
+      {passo === 1 && <PassoUnicaCoisa ciclo={ciclo} areas={areas} mudarCiclo={mudarCiclo} />}
+      {passo === 2 && <PassoObjetivos ciclo={ciclo} areas={areas} />}
+      {passo === 3 && <PassoHabitos />}
+      {passo === 3 && (
         <PassoConferencia
           ciclo={ciclo}
           concluir={async () => {
@@ -402,6 +450,7 @@ function PlanoGuiado({
         )}
       </div>
 
+      <SemanaBaseDoCiclo ciclo={ciclo} areas={areas} aoMudar={aoMudarCiclo} />
       <AcoesDoCiclo ciclo={ciclo} aoMudar={aoMudarCiclo} />
     </div>
   )
@@ -456,35 +505,12 @@ function AcoesDoCiclo({ ciclo, aoMudar }: { ciclo: Ciclo; aoMudar: () => void })
   )
 }
 
-function PassoSemanaBase({
-  ciclo,
-  areas,
-  aoMudarCiclo,
-}: {
-  ciclo: Ciclo
-  areas: AreaDoPlano[]
-  aoMudarCiclo: () => void
-}) {
-  const p = useParametros()
-  return (
-    <div className="passo">
-      <p className="ajuda">
-        A semana que se repete durante o ciclo: trabalho, rotina, família, o que já tem hora marcada. O tempo que sobra
-        para os objetivos, marcado como "para o ciclo", vira a capacidade da semana. Um objetivo leve pede{' '}
-        {numero.format(p('horas_nivel_leve', 1))} h, um moderado {numero.format(p('horas_nivel_moderado', 3))} h e um
-        intenso {numero.format(p('horas_nivel_intenso', 5))} h.
-      </p>
-      <SemanaBase cicloId={ciclo.id} areas={areas} margem={p('margem_capacidade', 0.7)} aoMudar={aoMudarCiclo} />
-    </div>
-  )
-}
-
 function PassoAreas({ areas, aoMudar }: { areas: AreaDoPlano[]; aoMudar: () => void }) {
   return (
     <div className="passo">
       <p className="ajuda">
         Com a visão de cada área à vista, escolha o modo dela neste ciclo. Poucas em foco: elas recebem objetivos no
-        passo 4. As outras ficam em manutenção, sustentadas pelo padrão mínimo, ou em pausa.
+        passo 3. As outras ficam em manutenção, sustentadas pela rotina e pelo padrão mínimo, ou em pausa.
       </p>
       <ul className="lista-de-cartoes">
         {areas.map((a) => (
@@ -529,7 +555,7 @@ function AreaNoCiclo({ area, aoMudar }: { area: AreaDoPlano; aoMudar: () => void
         ))}
       </div>
       {area.modo === 'foco' ? (
-        <p className="ajuda">Em foco: os objetivos desta área entram no passo 4.</p>
+        <p className="ajuda">Em foco: os objetivos desta área entram no passo 3.</p>
       ) : (
         <label>
           {area.modo === 'pausa'
@@ -609,7 +635,6 @@ function PassoUnicaCoisa({
 }
 
 function PassoObjetivos({ ciclo, areas }: { ciclo: Ciclo; areas: AreaDoPlano[] }) {
-  const p = useParametros()
   const objetivos = useConsulta<Objetivo[]>(
     () => supabase.from('objetivo').select('*').eq('ciclo_id', ciclo.id).order('id'),
     [ciclo.id],
@@ -618,7 +643,6 @@ function PassoObjetivos({ ciclo, areas }: { ciclo: Ciclo; areas: AreaDoPlano[] }
     supabase.from('projeto').select('id, nome, objetivo_id, estado').neq('estado', 'concluido').order('id'),
   )
   const lista = objetivos.dados ?? []
-  const max = p('objetivos_por_area_max', 2)
   const comObjetivo = new Set(lista.map((o) => o.area_id))
   const mostradas = areas.filter((a) => a.modo === 'foco' || comObjetivo.has(a.id))
 
@@ -627,7 +651,7 @@ function PassoObjetivos({ ciclo, areas }: { ciclo: Ciclo; areas: AreaDoPlano[] }
       <p className="ajuda">
         Cada objetivo passa por três fases. Definir: o resultado em uma frase, por que importa e como saber que acabou.
         Planejar: os projetos, os obstáculos e o esforço. Executar: o mínimo que fica de pé numa semana ruim; as sessões
-        de foco e a revisão de sexta fazem o resto. Até {numero.format(max)} por área em foco.
+        de foco e a revisão da sprint fazem o resto.
       </p>
       {mostradas.length === 0 && <p className="vazio pequeno">Nenhuma área em foco. Volte ao passo Áreas.</p>}
       {mostradas.map((a) => {
@@ -651,15 +675,13 @@ function PassoObjetivos({ ciclo, areas }: { ciclo: Ciclo; areas: AreaDoPlano[] }
                 }}
               />
             ))}
-            {a.modo === 'foco' && daArea.filter((o) => o.estado === 'ativo').length < max && (
-              <NovoObjetivo cicloId={ciclo.id} area={a} aoCriar={objetivos.recarregar} />
-            )}
+            {a.modo === 'foco' && <NovoObjetivo cicloId={ciclo.id} area={a} aoCriar={objetivos.recarregar} />}
           </section>
         )
       })}
       {areas.some((a) => a.modo !== 'foco' && !comObjetivo.has(a.id)) && (
         <p className="ajuda">
-          As áreas em manutenção e em pausa não levam objetivo: o que elas pedem fica nos hábitos de base.
+          As áreas em manutenção e em pausa não levam objetivo: o que elas pedem fica nos hábitos de rotina.
         </p>
       )}
     </div>
@@ -889,10 +911,9 @@ function PassoHabitos() {
   return (
     <div className="passo">
       <p className="ajuda">
-        Revise os hábitos para este ciclo: os em construção (até {numero.format(p('habitos_essenciais_max', 3))}) são os
-        que você está adotando agora, os de padrão mínimo sustentam as áreas fora do foco e os de acompanhamento são
-        registrados quando der, sem cobrança. Toque num hábito para editar ou mudar o peso. "Guardar" tira o hábito de
-        cena sem perder o histórico; ele pode voltar quando quiser.
+        Escolha os hábitos em construção deste ciclo (até {numero.format(p('habitos_essenciais_max', 3))}): os que você
+        está adotando agora. O resto é rotina, com a meta à vista e sem cobrança. "Guardar" tira o hábito de cena sem
+        perder o histórico.
       </p>
       <CadastroDeHabitos sempreAberto aoMudar={() => {}} />
     </div>
@@ -940,18 +961,18 @@ function PassoConferencia({
   const regras = conferencia.dados ?? []
   const fora = regras.filter((r) => !r.ok)
   const passoDa: Record<string, number> = {
-    unica_coisa: 2,
-    areas_em_foco: 1,
-    objetivos_por_area: 3,
-    objetivos_fora_do_foco: 3,
-    objetivos_completos: 3,
-    carga: 0,
-    habitos_essenciais: 4,
+    areas_em_foco: 0,
+    unica_coisa: 1,
+    objetivos_fora_do_foco: 2,
+    projetos_ativos: 2,
+    projetos_total: 2,
+    habitos_essenciais: 3,
   }
 
   return (
-    <div className="passo">
-      <p className="ajuda">As regras do Sistema, conferidas contra o plano que você montou.</p>
+    <div className="passo conferencia-do-plano">
+      <h3 className="titulo-bloco">Conferência</h3>
+      <p className="ajuda">A única coisa e os limites da Constituição, conferidos contra o plano.</p>
       <ListaDaConferencia regras={regras} />
       {fora.length > 0 && (
         <p className="ajuda">
@@ -1005,6 +1026,12 @@ function ResumoDoCiclo({
   const fora = (conferencia.dados ?? []).filter((r) => !r.ok)
   const nomeDaArea = (id: number) => areas.find((a) => a.id === id)?.nome ?? ''
 
+  async function mudarSprint(semanas_por_sprint: number) {
+    const { error } = await supabase.from('ciclo').update({ semanas_por_sprint }).eq('id', ciclo.id)
+    setErro(error ? textoDoErro(error, 'Não foi possível mudar a sprint.') : null)
+    aoMudar()
+  }
+
   async function mudarObjetivo(id: number, estado: Objetivo['estado']) {
     const { error } = await supabase.from('objetivo').update({ estado }).eq('id', id)
     setErro(error ? textoDoErro(error, 'Não foi possível mudar o objetivo.') : null)
@@ -1021,6 +1048,7 @@ function ResumoDoCiclo({
           </small>
         </p>
         {ciclo.intencao && <p>{ciclo.intencao}</p>}
+        <EscolherSprint valor={ciclo.semanas_por_sprint} aoMudar={mudarSprint} />
         {ciclo.unica_coisa && (
           <section className="unica-coisa">
             <p className="rotulo-ambar">
@@ -1085,11 +1113,13 @@ function ResumoDoCiclo({
       {conferencia.carregou && (
         <div className="cartao">
           {fora.length === 0 ? (
-            <p className="ajuda">O plano está dentro de todas as regras do Sistema.</p>
+            <p className="ajuda">O plano está dentro dos limites da Constituição.</p>
           ) : (
             <>
               <p className="ajuda">
-                {fora.length === 1 ? 'Um ponto está fora das regras:' : `${fora.length} pontos estão fora das regras:`}
+                {fora.length === 1
+                  ? 'Um ponto está fora dos limites:'
+                  : `${fora.length} pontos estão fora dos limites:`}
               </p>
               <ListaDaConferencia regras={fora} />
             </>
@@ -1103,6 +1133,7 @@ function ResumoDoCiclo({
           Rever o plano
         </button>
       </div>
+      <SemanaBaseDoCiclo ciclo={ciclo} areas={areas} aoMudar={aoMudar} />
       <AcoesDoCiclo ciclo={ciclo} aoMudar={aoMudar} />
     </>
   )

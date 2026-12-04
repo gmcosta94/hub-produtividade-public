@@ -226,8 +226,7 @@ duas partes:
 Os textos antigos de pilares, limites, tamanhos do dia e pesos dos hábitos
 foram apagados, com o histórico. Os métodos de estudo passaram para a
 estratégia da área de Estudos. A coluna de Limites mostra só os seis números
-dos três limites; os outros parâmetros continuam no banco até as telas que os
-usam serem enxugadas.
+dos três limites.
 
 O mapa segue o fluxograma de 03/12/2026: escalas do plano à esquerda (visão,
 ciclo, semana, dia), as peças à direita (áreas, hábitos, projetos, notas,
@@ -235,10 +234,38 @@ tarefas) e duas práticas em amarelo (captura e sessões de foco). Setas roxas
 passam pela pergunta da Única Coisa; tracejadas são revisões. Tocar numa peça
 mostra o que ela faz, o pilar, as ligações, os limites e as técnicas do pilar.
 
+## Enxugamento do dia, dos hábitos e do ciclo (03/12/2026)
+
+- **Dia**: sem tamanho (mínimo, normal, cheio) e sem espaços de tarefas. Hoje
+  tem a única coisa, os blocos do dia, a captura, os hábitos e o foco. As
+  colunas `dia.tamanho` e `tarefa.dia` ficam como legado; o parâmetro
+  `espacos_extras_dia` saiu.
+- **Hábitos em duas camadas**: em construção (`essencial`, com limite) e rotina
+  (`livre`, meta à vista, sem cobrança). O antigo `base` virou rotina. A
+  versão mínima de um hábito continua valendo.
+- **Ciclo sem capacidade**: saíram horas por nível, margem, horas livres e o
+  limite de objetivos por área. O plano guiado tem quatro passos (áreas, única
+  coisa, objetivos, hábitos), e a conferência, no último, olha a única coisa e
+  os três limites. A semana base fica recolhida no fim do ciclo, como molde
+  dos blocos de Hoje.
+- **Sprint de 1 ou 2 semanas**: escolhida no ciclo (`ciclo.semanas_por_sprint`).
+  As sprints de 2 semanas contam a partir da semana em que o ciclo começa e a
+  última não passa do fim dele (`sprint_de`). O quadro, Projetos e Tarefas e
+  os blocos usam a sprint; hábitos e foco continuam por semana, e a revisão do
+  assistente também (a testar).
+
+## Visual (03/12/2026)
+
+Cada tela abre com o ícone dela num selo e, abaixo do nome, as telas com que
+se liga ("Liga com"). Cada seção abre com um ícone, e a ação que pertence a ela
+(ver a semana dos hábitos, o histórico de foco, como fazer uma sessão) fica à
+direita do título, em vez de solta no pé. O menu do computador usa os mesmos
+ícones da barra do celular.
+
 ## Próximas fases
 
-2. ~~Plano semanal com quadro~~ (feito em 20/11/2026, ver abaixo). Falta
-   comparar a carga da semana com a capacidade.
+2. ~~Plano semanal com quadro~~ (feito em 20/11/2026, ver abaixo). A
+   capacidade saiu em 03/12/2026.
 3. ~~Blocos de tempo no dia~~ (feito em 30/11/2026). Falta ligar as sessões
    de foco a uma tarefa ou bloco, com o que será entregue.
 4. Revisões amarradas: fim do dia, sexta e fim do ciclo, com o assistente.

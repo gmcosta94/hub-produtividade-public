@@ -11,10 +11,12 @@ import { supabase } from '../lib/supabase'
 import { hoje, inicioDaSemana, somarDias } from '../lib/datas'
 import { duracao, hora } from '../lib/formato'
 import { textoDoErro, useConsulta, type Area } from '../lib/dados'
+import { useSprint } from '../lib/sprint'
 import { corDaArea } from '../lib/areas'
 import { nomeDaPrioridade, porPrioridade, type Prioridade } from '../lib/prioridade'
 import { ChipDePrioridade } from '../componentes/Prioridade'
 import { Folha } from '../componentes/Folha'
+import { Icone } from '../componentes/Icones'
 
 type Bloco = {
   id: number
@@ -34,7 +36,6 @@ type PlanoDoDia = { plano_em: string | null; plano_inicial: BlocoSalvo[] | null;
 type Candidata = {
   id: number
   titulo: string
-  dia: string | null
   em_andamento: boolean
   em_revisao: boolean
   prioridade: Prioridade | null
@@ -139,15 +140,16 @@ export function BlocosDoDia({
     () => supabase.from('dia').select('plano_em, plano_inicial, replanejado_em').eq('data', data).maybeSingle(),
     [data],
   )
+  const sprintDoDia = useSprint(data)
   const candidatas = useConsulta<Candidata[]>(
     () =>
       supabase
         .from('v_tarefa')
-        .select('id, titulo, dia, em_andamento, em_revisao, prioridade, projeto, area')
+        .select('id, titulo, em_andamento, em_revisao, prioridade, projeto, area')
         .eq('estado', 'aberta')
-        .eq('semana', inicioDaSemana(data))
+        .eq('semana', sprintDoDia.dados?.inicio ?? inicioDaSemana(data))
         .order('criado_em'),
-    [data, versao],
+    [data, versao, sprintDoDia.dados?.inicio],
   )
   // Quantos blocos a semana base tem para este dia da semana (no ciclo do dia).
   const daBase = useConsulta<{ id: number }[]>(
@@ -356,7 +358,10 @@ export function BlocosDoDia({
   return (
     <section className="bloco blocos-do-dia">
       <div className="cabeca-dos-blocos">
-        <h2 className="titulo-bloco">Blocos do dia</h2>
+        <h2 className="titulo-bloco com-icone">
+          <Icone nome="relogio" tamanho={18} />
+          <span>Blocos do dia</span>
+        </h2>
         <div className="segmentos pequenos" role="tablist" aria-label="Qual dia">
           {(['hoje', 'amanha'] as const).map((q) => (
             <button
@@ -574,13 +579,12 @@ function FolhaDoBloco({
   const [erro, setErro] = useState<string | null>(null)
   const minutos = emMinutos(fim) - emMinutos(inicio)
 
-  // As tarefas da semana, em grupos: as do dia primeiro, depois as que estão
-  // andando, as em revisão e as que esperam na semana. Dentro, por prioridade.
+  // As tarefas da sprint, em grupos: as que estão andando, as que esperam e as
+  // em revisão. Dentro, por prioridade.
   const grupos: { nome: string; itens: Candidata[] }[] = [
-    { nome: 'Espaços do dia', itens: candidatas.filter((t) => t.dia === data) },
-    { nome: 'Fazendo', itens: candidatas.filter((t) => t.dia !== data && t.em_andamento) },
-    { nome: 'A fazer na semana', itens: candidatas.filter((t) => t.dia !== data && !t.em_andamento && !t.em_revisao) },
-    { nome: 'Em revisão', itens: candidatas.filter((t) => t.dia !== data && t.em_revisao) },
+    { nome: 'Fazendo', itens: candidatas.filter((t) => t.em_andamento) },
+    { nome: 'A fazer na sprint', itens: candidatas.filter((t) => !t.em_andamento && !t.em_revisao) },
+    { nome: 'Em revisão', itens: candidatas.filter((t) => t.em_revisao) },
   ]
     .map((g) => ({ ...g, itens: [...g.itens].sort(porPrioridade) }))
     .filter((g) => g.itens.length > 0)

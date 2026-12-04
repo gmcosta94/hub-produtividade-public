@@ -18,22 +18,22 @@ import {
   somarDias,
   type Dia,
 } from '../lib/datas'
+import { TituloDaTela } from '../componentes/Titulos'
+import type { Ir } from '../lib/dados'
 
 type Estado = 'feito' | 'minimo' | 'nao' | 'dispensado'
-// As três camadas (o peso do hábito no banco): essencial = em construção, o
-// hábito que se está adotando agora; base = padrão mínimo de uma área;
-// livre = acompanhamento, registrado quando der, sem cobrança.
-type Prioridade = 'essencial' | 'base' | 'livre'
-const PESOS: Prioridade[] = ['essencial', 'base', 'livre']
+// As duas camadas (o peso do hábito no banco): essencial = em construção, o
+// hábito que se está adotando agora; livre = rotina, o que já faz parte da
+// vida. A meta da rotina fica à vista, sem cobrança.
+type Prioridade = 'essencial' | 'livre'
+const PESOS: Prioridade[] = ['essencial', 'livre']
 const GRUPO_DO_PESO: Record<Prioridade, string> = {
   essencial: 'Em construção',
-  base: 'Padrão mínimo',
-  livre: 'Acompanhamento',
+  livre: 'Rotina',
 }
 const DESCRICAO_DO_PESO: Record<Prioridade, string> = {
   essencial: 'O que você está adotando agora: meta na semana, versão mínima e atenção.',
-  base: 'O mínimo que segura as áreas fora do foco.',
-  livre: 'Registro quando der. Dia sem toque não é falha.',
+  livre: 'O que já faz parte da vida. A meta fica à vista, sem cobrança.',
 }
 
 // O filtro de área e o modo (dia ou histórico) ficam lembrados neste aparelho.
@@ -115,23 +115,20 @@ function textoDoEstado(h: Habito, r: Registro | undefined): string {
 // Sem areaId, mostra os hábitos de todas as áreas. Com areaId, só os dela;
 // é assim que a página de uma área mostra os próprios hábitos.
 // soHoje esconde a semana e o seletor de dia (é como Hoje mostra os hábitos).
-// marcarComo diz o que um toque grava: num dia mínimo, a versão mínima.
 export function Habitos({
   areaId,
   embutido = false,
   soHoje = false,
-  marcarComo = 'feito',
-  mostrarMinima = false,
   agruparPor = 'peso',
   diaInicial,
+  ir,
 }: {
   areaId?: number
   embutido?: boolean
   soHoje?: boolean
-  marcarComo?: 'feito' | 'minimo'
-  mostrarMinima?: boolean
   agruparPor?: 'area' | 'peso'
   diaInicial?: Dia
+  ir?: Ir
 }) {
   const Raiz = embutido ? 'div' : 'main'
   const diaDeHoje = hoje()
@@ -180,7 +177,7 @@ export function Habitos({
       .then(({ data }) => setVagas(data ? Number(data.valor) : null))
   }, [comControles])
   // Hábitos em construção que bateram a meta nas últimas 4 semanas completas:
-  // candidatos a graduar para acompanhamento, abrindo a vaga para o próximo.
+  // candidatos a graduar para a rotina, abrindo a vaga para o próximo.
   const [graduaveis, setGraduaveis] = useState<number[]>([])
   useEffect(() => {
     if (embutido) return
@@ -304,7 +301,7 @@ export function Habitos({
       return
     }
     const jaMarcado = botao === 'sim' ? r?.estado === 'feito' || r?.estado === 'minimo' : r?.estado === 'nao'
-    const novo: Estado | null = jaMarcado ? null : botao === 'sim' ? marcarComo : 'nao'
+    const novo: Estado | null = jaMarcado ? null : botao === 'sim' ? 'feito' : 'nao'
     // Resposta imediata na tela; o banco confirma em seguida.
     setRegistros((atuais) => {
       const outros = atuais.filter((x) => !(x.habito_id === h.id && x.data === dia))
@@ -346,7 +343,7 @@ export function Habitos({
     g.habitos.push(h)
     areas.set(nome, g)
   }
-  // Métrica é sempre acompanhamento.
+  // Métrica fica sempre na rotina.
   for (const m of metricas) {
     if (!naTela(m.area.id)) continue
     const [nome, ordem] =
@@ -366,9 +363,14 @@ export function Habitos({
         modo === 'historico' && 'em-historico',
       )}
     >
+      {!embutido && (
+        <TituloDaTela tela="habitos" ir={ir}>
+          Hábitos
+        </TituloDaTela>
+      )}
       {modo === 'historico' ? (
         <header className="cabecalho-do-historico">
-          <h1 className="titulo-tela">Histórico</h1>
+          <h2 className="titulo-tela">Histórico</h2>
           <p className="dia-em-tela">Últimas 12 semanas. Toque num hábito para ver seis meses.</p>
         </header>
       ) : (
@@ -377,7 +379,7 @@ export function Habitos({
             ‹
           </button>
           <div>
-            <h1 className="titulo-tela">{intervaloDaSemana(semana)}</h1>
+            <h2 className="titulo-tela">{intervaloDaSemana(semana)}</h2>
             <p className="dia-em-tela">
               {porExtenso(dia)}
               {dia === diaDeHoje ? (
@@ -496,7 +498,7 @@ export function Habitos({
                 classe={agruparPor === 'peso' ? `camada camada-${pesoDoGrupo(area)}` : undefined}
                 nivel={
                   agruparPor === 'peso' && areaId === undefined
-                    ? 3 - PESOS.indexOf(pesoDoGrupo(area) ?? 'livre')
+                    ? 2 - PESOS.indexOf(pesoDoGrupo(area) ?? 'livre')
                     : undefined
                 }
                 detalhe={
@@ -505,7 +507,7 @@ export function Habitos({
                     : undefined
                 }
                 descricao={
-                  comControles && agruparPor === 'peso' ? DESCRICAO_DO_PESO[pesoDoGrupo(area) ?? 'base'] : undefined
+                  comControles && agruparPor === 'peso' ? DESCRICAO_DO_PESO[pesoDoGrupo(area) ?? 'livre'] : undefined
                 }
               >
                 {g.habitos.length === 0 && g.metricas.length === 0 && (
@@ -537,11 +539,7 @@ export function Habitos({
                           {agruparPor === 'area' && h.prioridade === 'essencial' && (
                             <small className="chip">em construção</small>
                           )}
-                          {agruparPor === 'area' && h.prioridade === 'base' && (
-                            <small className="chip neutro">padrão mínimo</small>
-                          )}
                           {limite && <small>{limite}</small>}
-                          {mostrarMinima && h.versao_minima && <small>mínimo: {h.versao_minima}</small>}
                         </span>
                         <span className="na-semana">
                           <span className="marcas" aria-hidden="true">
@@ -569,7 +567,7 @@ export function Habitos({
                           <span className="graduar">
                             4 semanas na meta: já virou rotina?{' '}
                             <button type="button" className="link" onClick={() => graduar(h)}>
-                              passar para acompanhamento
+                              passar para a rotina
                             </button>
                           </span>
                         )}
@@ -676,15 +674,14 @@ export function Habitos({
       <details className="como-funciona dica">
         <summary>Como funciona</summary>
         <p>
-          Três camadas. <strong>Em construção</strong>: os poucos hábitos que você está adotando agora, com meta na
-          semana e versão mínima. <strong>Padrão mínimo</strong>: o que segura as áreas fora do foco.{' '}
-          <strong>Acompanhamento</strong>: o que vale registrar quando der (suplementos, passos, peso). Um toque marca,
-          e dia sem toque não é falha.
+          Duas camadas. <strong>Em construção</strong>: os poucos hábitos que você está adotando agora, com meta na
+          semana e versão mínima. <strong>Rotina</strong>: o que já faz parte da vida; a meta fica à vista, sem
+          cobrança, e dia sem toque não é falha.
         </p>
         <p>
-          Nas duas primeiras, ✓ marca feito e ✕ marca "não fiz"; tocar de novo limpa. Segure para versão mínima ou para
-          dispensar o dia. Quando um hábito em construção passa 4 semanas na meta, o hub sugere levá-lo para
-          acompanhamento, abrindo a vaga para o próximo.
+          ✓ marca feito e ✕ marca "não fiz"; tocar de novo limpa. Segure para versão mínima ou para dispensar o dia.
+          Quando um hábito em construção passa 4 semanas na meta, o hub sugere levá-lo para a rotina, abrindo a vaga
+          para o próximo.
         </p>
         <p>
           Toque no nome de um hábito para editar, guardar ou ver o histórico dele. O filtro de áreas aceita mais de uma.

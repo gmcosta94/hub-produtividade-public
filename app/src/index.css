@@ -4832,3 +4832,146 @@ h3.titulo-bloco,
 .cabeca-dos-blocos .titulo-bloco small {
   white-space: nowrap;
 }
+
+/* ══ Títulos com ícone e telas vizinhas (03/12/2026) ═══════════════════
+   Cada tela abre com o ícone dela num selo e, abaixo do nome, as telas com
+   que se liga. Cada seção abre com um ícone; a ação dela fica à direita do
+   título, nunca solta no pé. */
+.cabeca-da-tela {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.selo-da-tela {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: 2px;
+  border-radius: 14px;
+  background: var(--destaque-leve);
+  color: var(--destaque);
+}
+
+.nome-da-tela {
+  flex: 1;
+  min-width: 0;
+}
+
+.nome-da-tela .titulo-tela {
+  margin: 0;
+  line-height: 1.15;
+}
+
+.nome-da-tela .data {
+  margin: 0 0 2px;
+  color: var(--suave);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.lado-da-tela {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: center;
+}
+
+.vizinhas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  color: var(--mudo);
+}
+
+.vizinhas svg {
+  margin-right: 2px;
+}
+
+.vizinhas button {
+  min-height: 0;
+  padding: 2px 10px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: var(--cartao);
+  color: var(--suave);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.vizinhas button:hover {
+  background: var(--destaque-leve);
+  color: var(--texto-destaque-leve);
+}
+
+.cabeca-do-bloco {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.cabeca-do-bloco .titulo-bloco {
+  margin: 0;
+}
+
+.titulo-bloco.com-icone {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.titulo-bloco.com-icone > svg {
+  flex: none;
+  color: var(--destaque);
+}
+
+.acao-do-bloco {
+  flex: none;
+  display: flex;
+  gap: 12px;
+  font-size: 0.85rem;
+}
+
+.acao-do-bloco .link {
+  color: var(--suave);
+}
+
+.acao-do-bloco .link:hover {
+  color: var(--destaque);
+}
+
+/* O menu do computador: o ícone de cada tela no lugar do ponto. */
+.menu-grupo button > svg {
+  flex: none;
+  color: var(--destaque);
+}
+
+.menu-grupo button.ativo > svg {
+  color: var(--sobre-destaque);
+}
+
+@media (max-width: 767px) {
+  .cabeca-da-tela {
+    flex-wrap: wrap;
+  }
+
+  .selo-da-tela {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+
+  .lado-da-tela {
+    width: 100%;
+  }
+}

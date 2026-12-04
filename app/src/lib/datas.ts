@@ -46,10 +46,10 @@ export function porExtenso(dia: Dia): string {
   return `${NOMES_DA_SEMANA[data.getDay()]}, ${data.getDate()} de ${MESES[data.getMonth()]}`
 }
 
-/** "15 a 21 de nov" ou "29 de nov a 5 de dez" */
-export function intervaloDaSemana(inicio: Dia): string {
+/** "15 a 21 de nov" ou "29 de nov a 5 de dez". Sem fim, a semana de inicio. */
+export function intervaloDaSemana(inicio: Dia, fim: Dia = somarDias(inicio, 6)): string {
   const a = paraData(inicio)
-  const b = paraData(somarDias(inicio, 6))
+  const b = paraData(fim)
   if (a.getMonth() === b.getMonth()) {
     return `${a.getDate()} a ${b.getDate()} de ${MESES[b.getMonth()]}`
   }

@@ -4,6 +4,7 @@ import { Folha } from '../componentes/Folha'
 import { Texto } from '../componentes/Texto'
 import { hoje, inicioDaSemana, porExtenso, type Dia } from '../lib/datas'
 import { cronometro, duracao, hora, lerNumero } from '../lib/formato'
+import { TituloDoBloco } from '../componentes/Titulos'
 
 type Tipo = 'foco' | 'estudo'
 
@@ -38,6 +39,7 @@ export function Foco({ embutido = false, aoVerHistorico }: { embutido?: boolean;
   const [semana, setSemana] = useState<TotalDaSemana[]>([])
   const [erro, setErro] = useState<string | null>(null)
   const [lancando, setLancando] = useState(false)
+  const [vendoProcesso, setVendoProcesso] = useState(false)
 
   useEffect(() => {
     let cancelado = false
@@ -102,7 +104,25 @@ export function Foco({ embutido = false, aoVerHistorico }: { embutido?: boolean;
   return (
     <Raiz className="foco">
       {embutido ? (
-        <h2 className="titulo-bloco">Sessão de foco</h2>
+        <TituloDoBloco
+          icone="foco"
+          acao={
+            <>
+              {processo && (
+                <button type="button" className="link" onClick={() => setVendoProcesso(true)}>
+                  como fazer
+                </button>
+              )}
+              {aoVerHistorico && (
+                <button type="button" className="link" onClick={aoVerHistorico}>
+                  histórico ›
+                </button>
+              )}
+            </>
+          }
+        >
+          Sessão de foco
+        </TituloDoBloco>
       ) : (
         <h1 className="titulo-tela">{porExtenso(diaDeHoje)}</h1>
       )}
@@ -144,11 +164,16 @@ export function Foco({ embutido = false, aoVerHistorico }: { embutido?: boolean;
         />
       )}
 
-      {processo && (
+      {processo && !embutido && (
         <details className="processo">
           <summary>Processo: sessão de foco</summary>
           <Texto fonte={processo} />
         </details>
+      )}
+      {vendoProcesso && processo && (
+        <Folha titulo="Sessão de foco" subtitulo="Técnica do Arsenal" aoFechar={() => setVendoProcesso(false)}>
+          <Texto fonte={processo} />
+        </Folha>
       )}
 
       <section>
@@ -190,13 +215,6 @@ export function Foco({ embutido = false, aoVerHistorico }: { embutido?: boolean;
             : ''}{' '}
           · {duracao(daSemana('estudo')?.minutos ?? 0)} de estudo
         </p>
-        {aoVerHistorico && (
-          <p className="totais">
-            <button type="button" className="link" onClick={aoVerHistorico}>
-              Ver o histórico de foco e estudo
-            </button>
-          </p>
-        )}
       </section>
 
       {lancando && (

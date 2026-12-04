@@ -4,6 +4,7 @@ import { Folha } from '../componentes/Folha'
 import { hoje, inicioDaSemana, porExtenso, somarDias } from '../lib/datas'
 import { duracao, lerNumero } from '../lib/formato'
 import { textoDoErro, useAreas, useConsulta, type Area, type Ir } from '../lib/dados'
+import { TituloDaTela, TituloDoBloco } from '../componentes/Titulos'
 
 type Tipo = 'foco' | 'estudo'
 type Sessao = {
@@ -111,7 +112,9 @@ export function HistoricoDeFoco({ areaId, ir }: { areaId?: number; ir: Ir }) {
       >
         ‹ {areaId !== undefined ? (areas.find((a) => a.id === areaId)?.nome ?? 'Área') : 'Hoje'}
       </button>
-      <h1 className="titulo-tela">Histórico de foco e estudo{nomeDaArea ? ` · ${nomeDaArea}` : ''}</h1>
+      <TituloDaTela tela="foco" ir={ir}>
+        Histórico de foco e estudo{nomeDaArea ? ` · ${nomeDaArea}` : ''}
+      </TituloDaTela>
 
       <div className="filtros">
         <div className="segmentos" role="radiogroup" aria-label="Período">
@@ -178,12 +181,12 @@ export function HistoricoDeFoco({ areaId, ir }: { areaId?: number; ir: Ir }) {
       )}
 
       <section className="bloco">
-        <h2 className="titulo-bloco">Horas por semana</h2>
+        <TituloDoBloco icone="grafico">Horas por semana</TituloDoBloco>
         <GraficoSemanal semanas={semanas} tipo={tipo} referencia={referencia} atual={atual} />
       </section>
 
       <section className="bloco lista-de-sessoes">
-        <h2 className="titulo-bloco">Sessões</h2>
+        <TituloDoBloco icone="foco">Sessões</TituloDoBloco>
         {sessoes.carregou && dias.size === 0 && <p className="vazio pequeno">Nenhuma sessão neste período.</p>}
         {[...dias.entries()].map(([dia, lista]) => (
           <div key={dia} className="dia-de-sessoes">

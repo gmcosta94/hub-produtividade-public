@@ -3,10 +3,11 @@ import { supabase } from '../lib/supabase'
 import { Folha } from '../componentes/Folha'
 import { lerNumero, numero } from '../lib/formato'
 import { textoDoErro, useAreas, useConsulta, type Area } from '../lib/dados'
+import { TituloDoBloco } from '../componentes/Titulos'
 
 type Tipo = 'sim_nao' | 'quantidade'
 type Comparacao = 'pelo_menos' | 'no_maximo'
-type Prioridade = 'essencial' | 'base' | 'livre'
+type Prioridade = 'essencial' | 'livre'
 const PESOS: { id: Prioridade; nome: string; ajuda: string }[] = [
   {
     id: 'essencial',
@@ -14,14 +15,9 @@ const PESOS: { id: Prioridade; nome: string; ajuda: string }[] = [
     ajuda: 'Um hábito que você está adotando agora. São poucos de cada vez: o hub limita quantos.',
   },
   {
-    id: 'base',
-    nome: 'Padrão mínimo',
-    ajuda: 'Sustenta o padrão mínimo da área, mesmo sem ela estar em foco. Não precisa ser todo dia.',
-  },
-  {
     id: 'livre',
-    nome: 'Acompanhamento',
-    ajuda: 'Registro quando der, sem pendência nem cobrança: suplementos, passos, peso.',
+    nome: 'Rotina',
+    ajuda: 'Já faz parte da vida. A meta, se houver, fica à vista, sem cobrança.',
   },
 ]
 export type HabitoDoCadastro = {
@@ -80,7 +76,7 @@ export function CadastroDeHabitos({ aoMudar, sempreAberto = false }: { aoMudar: 
 
   return (
     <section className={sempreAberto ? 'cadastro-de-habitos' : 'bloco cadastro-de-habitos'}>
-      {!sempreAberto && <h2 className="titulo-bloco">Gerenciar hábitos</h2>}
+      {!sempreAberto && <TituloDoBloco icone="habitos">Gerenciar hábitos</TituloDoBloco>}
       {grupos
         .filter((g) => g.itens.length > 0)
         .map((g) => (

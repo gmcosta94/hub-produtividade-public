@@ -24,10 +24,10 @@ export type Coluna = 'backlog' | 'afazer' | 'fazendo' | 'revisao' | 'feito'
 export const CAMPOS_DA_TAREFA =
   'id, titulo, detalhe, estado, area_id, area, projeto_id, projeto, dia, semana, objetivo_id, objetivo, em_andamento, cliente, em_revisao, prioridade'
 
-// A coluna do quadro sai do estado da tarefa e da semana que se está olhando.
-export function colunaDa(t: Tarefa, inicio: string): Coluna {
+// A coluna do quadro sai do estado da tarefa e da sprint que se está olhando.
+export function colunaDa(t: Tarefa, inicio: string, fim: string = inicio): Coluna {
   if (t.estado === 'feita') return 'feito'
-  if (t.semana !== inicio) return 'backlog'
+  if (!t.semana || t.semana < inicio || t.semana > fim) return 'backlog'
   if (t.em_revisao) return 'revisao'
   return t.em_andamento ? 'fazendo' : 'afazer'
 }

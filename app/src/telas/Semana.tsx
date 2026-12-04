@@ -1,20 +1,20 @@
 import { useEffect, useState, type DragEvent, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { corDaArea } from '../lib/areas'
-import { diasDaSemana, hoje, inicioDaSemana, intervaloDaSemana, porExtenso, somarDias } from '../lib/datas'
-import { numero } from '../lib/formato'
+import { hoje, intervaloDaSemana, somarDias } from '../lib/datas'
+import { useSprint, type Sprint } from '../lib/sprint'
 import { textoDoErro, useConsulta, type Ir } from '../lib/dados'
 import { Folha } from '../componentes/Folha'
 import { useObjetivosDoCiclo, type ObjetivoDoCiclo } from '../lib/objetivos'
 import { porPrioridade, type Prioridade } from '../lib/prioridade'
 import { CAMPOS_DA_TAREFA, colunaDa, type Coluna, type Tarefa } from '../lib/tarefas'
 import { ChipDePrioridade, EscolherPrioridade } from '../componentes/Prioridade'
+import { Icone } from '../componentes/Icones'
 
 export type CicloDaSemana = {
   id: number
   nome: string
   unica_coisa: string | null
-  horas_livres: number | null
 }
 type AreaCurta = { id: number; nome: string }
 type Objetivo = ObjetivoDoCiclo
@@ -26,9 +26,9 @@ const COLUNAS: { id: Coluna; nome: string; curto: string; ajuda: string }[] = [
     id: 'backlog',
     nome: 'Backlog',
     curto: 'Backlog',
-    ajuda: 'Decidido, ainda sem semana. O que sobrou de semanas anteriores volta para cá.',
+    ajuda: 'Decidido, ainda sem sprint. O que sobrou de sprints anteriores volta para cá.',
   },
-  { id: 'afazer', nome: 'A fazer', curto: 'A fazer', ajuda: 'O que entra nesta semana.' },
+  { id: 'afazer', nome: 'A fazer', curto: 'A fazer', ajuda: 'O que entra nesta sprint.' },
   { id: 'fazendo', nome: 'Fazendo', curto: 'Fazendo', ajuda: 'Em andamento agora.' },
   {
     id: 'revisao',
@@ -36,39 +36,64 @@ const COLUNAS: { id: Coluna; nome: string; curto: string; ajuda: string }[] = [
     curto: 'Revisão',
     ajuda: 'Saiu das suas mãos: espera retorno, aprovação ou conferência. Não conta no limite de Fazendo.',
   },
-  { id: 'feito', nome: 'Feito', curto: 'Feito', ajuda: 'Concluído nesta semana.' },
+  { id: 'feito', nome: 'Feito', curto: 'Feito', ajuda: 'Concluído nesta sprint.' },
 ]
 const CAMPOS = CAMPOS_DA_TAREFA
-const curtoDoDia = (dia: string) => porExtenso(dia).split(',')[0]
 const BACKLOG_RECOLHIDO = 'quadro.backlogRecolhido'
 
-// O que cada coluna grava na tarefa. O dia só fica se cair na semana.
-function mudancaPara(para: Coluna, inicio: string, dia: string | null) {
-  const diaNaSemana = dia && dia >= inicio && dia <= somarDias(inicio, 6) ? dia : null
+// O que cada coluna grava na tarefa. O dia (legado) sai: a sprint manda.
+function mudancaPara(para: Coluna, inicio: string) {
   if (para === 'backlog') return { semana: null, dia: null, em_andamento: false, em_revisao: false, estado: 'aberta' }
-  if (para === 'feito') return { semana: inicio, dia: diaNaSemana, estado: 'feita' }
+  if (para === 'feito') return { semana: inicio, dia: null, estado: 'feita' }
   return {
     semana: inicio,
-    dia: diaNaSemana,
+    dia: null,
     em_andamento: para === 'fazendo',
     em_revisao: para === 'revisao',
     estado: 'aberta',
   }
 }
 
-// O plano semanal: lembra os objetivos do ciclo e monta a semana no quadro.
+// O plano da sprint: lembra os objetivos do ciclo e monta a sprint no quadro.
 // O quadro é o mesmo de Projetos e Tarefas: mexer num lugar muda no outro.
 export function PlanoSemanal({ ciclo, areas, ir }: { ciclo: CicloDaSemana | null; areas: AreaCurta[]; ir: Ir }) {
-  const [inicio, setInicio] = useState(inicioDaSemana(hoje()))
+  const [dia, setDia] = useState(hoje())
+  const sprint = useSprint(dia)
+  if (!sprint.dados) return null
+  return (
+    <PlanoDaSprint
+      key={sprint.dados.inicio}
+      sprint={sprint.dados}
+      ciclo={ciclo}
+      areas={areas}
+      ir={ir}
+      aoMudar={setDia}
+    />
+  )
+}
+
+function PlanoDaSprint({
+  sprint,
+  ciclo,
+  areas,
+  ir,
+  aoMudar,
+}: {
+  sprint: Sprint
+  ciclo: CicloDaSemana | null
+  areas: AreaCurta[]
+  ir: Ir
+  aoMudar: (dia: string) => void
+}) {
+  const { inicio, fim } = sprint
   const objetivos = useObjetivosDoCiclo(ciclo?.id)
   const [daSemana, setDaSemana] = useState<Tarefa[] | null>(null)
   const [pedido, setPedido] = useState<PedidoDeTarefa | null>(null)
-  const atual = inicioDaSemana(hoje())
-  const emAndamento = (daSemana ?? []).filter((t) => t.estado === 'aberta' && t.semana === inicio).length
+  const emAndamento = (daSemana ?? []).filter((t) => t.estado === 'aberta').length
 
   return (
     <div className="plano-semanal">
-      <NavegarSemana inicio={inicio} atual={atual} aoMudar={setInicio} />
+      <NavegarSprint sprint={sprint} aoMudar={aoMudar} />
 
       <ObjetivosDoCiclo
         key={inicio}
@@ -85,6 +110,7 @@ export function PlanoSemanal({ ciclo, areas, ir }: { ciclo: CicloDaSemana | null
 
       <QuadroDaSemana
         inicio={inicio}
+        fim={fim}
         objetivos={objetivos.dados ?? []}
         areas={areas}
         ir={ir}
@@ -95,35 +121,38 @@ export function PlanoSemanal({ ciclo, areas, ir }: { ciclo: CicloDaSemana | null
   )
 }
 
-export function NavegarSemana({
-  inicio,
-  atual,
-  aoMudar,
-}: {
-  inicio: string
-  atual: string
-  aoMudar: (inicio: string) => void
-}) {
+// Anda de sprint em sprint: a anterior acaba na véspera do início desta, a
+// próxima começa no dia seguinte ao fim.
+export function NavegarSprint({ sprint, aoMudar }: { sprint: Sprint; aoMudar: (dia: string) => void }) {
+  const hojeDia = hoje()
+  const estaSprint = sprint.inicio <= hojeDia && hojeDia <= sprint.fim
   return (
     <div className="navegar-semana">
       <button
         type="button"
         className="botao"
-        aria-label="Semana anterior"
-        onClick={() => aoMudar(somarDias(inicio, -7))}
+        aria-label="Sprint anterior"
+        onClick={() => aoMudar(somarDias(sprint.inicio, -1))}
       >
         ‹
       </button>
-      <h2 className="titulo-bloco">
-        Semana de {intervaloDaSemana(inicio)}
-        {inicio !== atual && <small>{inicio > atual ? 'próxima' : 'passada'}</small>}
+      <h2 className="titulo-bloco com-icone">
+        <Icone nome="sprint" tamanho={18} />
+        Sprint de {intervaloDaSemana(sprint.inicio, sprint.fim)}
+        {sprint.semanas === 2 && <small>2 semanas</small>}
+        {!estaSprint && <small>{sprint.inicio > hojeDia ? 'próxima' : 'passada'}</small>}
       </h2>
-      <button type="button" className="botao" aria-label="Próxima semana" onClick={() => aoMudar(somarDias(inicio, 7))}>
+      <button
+        type="button"
+        className="botao"
+        aria-label="Próxima sprint"
+        onClick={() => aoMudar(somarDias(sprint.fim, 1))}
+      >
         ›
       </button>
-      {inicio !== atual && (
-        <button type="button" className="link" onClick={() => aoMudar(atual)}>
-          esta semana
+      {!estaSprint && (
+        <button type="button" className="link" onClick={() => aoMudar(hojeDia)}>
+          esta sprint
         </button>
       )}
     </div>
@@ -132,12 +161,13 @@ export function NavegarSemana({
 
 export type PedidoDeTarefa = { coluna: Coluna; objetivo_id?: number; projeto_id?: number; n: number }
 
-// O quadro da semana: Backlog · A fazer · Fazendo · Feito. Lê as tarefas do
+// O quadro da sprint: Backlog · A fazer · Fazendo · Em revisão · Feito. Lê as tarefas do
 // banco a cada mudança, então o Plano e Projetos e Tarefas mostram sempre o
 // mesmo. "versao" força uma releitura quando outra parte da tela mexeu nas
 // tarefas; "pedido" abre a folha de uma tarefa nova já com coluna e ligação.
 export function QuadroDaSemana({
   inicio,
+  fim,
   objetivos,
   areas,
   ir,
@@ -148,6 +178,7 @@ export function QuadroDaSemana({
   aoMudar,
 }: {
   inicio: string
+  fim: string
   objetivos: Objetivo[]
   areas: AreaCurta[]
   ir: Ir
@@ -177,10 +208,11 @@ export function QuadroDaSemana({
       supabase
         .from('v_tarefa')
         .select(CAMPOS)
-        .eq('semana', inicio)
+        .gte('semana', inicio)
+        .lte('semana', fim)
         .in('estado', ['aberta', 'feita'])
         .order('criado_em'),
-    [inicio, versao],
+    [inicio, fim, versao],
   )
   const entrada = useConsulta<{ id: number }[]>(
     () => supabase.from('tarefa').select('id').eq('estado', 'entrada'),
@@ -225,7 +257,7 @@ export function QuadroDaSemana({
 
   const todas = [...(backlog.dados ?? []), ...(daSemana.dados ?? [])]
   // Dentro da coluna: alta, média, sem prioridade, baixa; depois a ordem de criação.
-  const porColuna = (c: Coluna) => todas.filter((t) => colunaDa(t, inicio) === c).sort(porPrioridade)
+  const porColuna = (c: Coluna) => todas.filter((t) => colunaDa(t, inicio, fim) === c).sort(porPrioridade)
   const limite = limiteDoFazendo.dados ? Number(limiteDoFazendo.dados.valor) : null
   const emAndamento = porColuna('fazendo').length
   const sobrecarga = limite !== null && emAndamento > limite
@@ -238,11 +270,8 @@ export function QuadroDaSemana({
   }
 
   async function mover(t: Tarefa, para: Coluna) {
-    if (colunaDa(t, inicio) === para) return
-    const { error } = await supabase
-      .from('tarefa')
-      .update(mudancaPara(para, inicio, t.dia))
-      .eq('id', t.id)
+    if (colunaDa(t, inicio, fim) === para) return
+    const { error } = await supabase.from('tarefa').update(mudancaPara(para, inicio)).eq('id', t.id)
     setErro(error ? textoDoErro(error, 'Não foi possível mover a tarefa.') : null)
     recarregar()
   }
@@ -351,9 +380,8 @@ export function QuadroDaSemana({
                     <small>
                       {t.area && <i className="ponto-da-area" style={{ background: corDaArea(t.area) }} />}
                       {[
-                        t.dia && curtoDoDia(t.dia),
                         t.projeto ?? t.objetivo ?? t.area,
-                        c.id === 'backlog' && t.semana && 'ficou de uma semana anterior',
+                        c.id === 'backlog' && t.semana && 'ficou de uma sprint anterior',
                       ]
                         .filter(Boolean)
                         .join(' · ')}
@@ -367,8 +395,7 @@ export function QuadroDaSemana({
         ))}
       </div>
       <p className="ajuda">
-        Arraste um cartão entre as colunas, ou toque nele para mudar, marcar o dia ou excluir. A tarefa com dia aparece
-        nos espaços de Hoje.
+        Arraste um cartão entre as colunas, ou toque nele para mudar ou excluir. O dia se arruma nos blocos de Hoje.
       </p>
 
       {editando && (
@@ -377,8 +404,9 @@ export function QuadroDaSemana({
             'id' in editando ? editando.id : `nova-${editando.coluna}-${editando.objetivo_id}-${editando.projeto_id}`
           }
           inicio={inicio}
+          fim={fim}
           tarefa={'id' in editando ? editando : null}
-          colunaInicial={'id' in editando ? colunaDa(editando, inicio) : editando.coluna}
+          colunaInicial={'id' in editando ? colunaDa(editando, inicio, fim) : editando.coluna}
           objetivoInicial={'id' in editando ? editando.objetivo_id : (editando.objetivo_id ?? null)}
           projetoInicial={'id' in editando ? editando.projeto_id : (editando.projeto_id ?? null)}
           objetivos={objetivos}
@@ -395,8 +423,8 @@ export function QuadroDaSemana({
   )
 }
 
-// Ao começar a semana, os objetivos do ciclo ficam à vista: o que farei nesta
-// semana para chegar neles?
+// Ao começar a sprint, os objetivos do ciclo ficam à vista: o que farei nesta
+// sprint para chegar neles?
 function ObjetivosDoCiclo({
   ciclo,
   objetivos,
@@ -428,10 +456,12 @@ function ObjetivosDoCiclo({
   return (
     <details className="visao-norte objetivos-lembrados" open={abertoNoInicio}>
       <summary>
-        <span className="titulo-bloco">Objetivos do ciclo</span>
+        <span className="titulo-bloco com-icone">
+          <Icone nome="objetivo" tamanho={18} />
+          Objetivos do ciclo
+        </span>
         <small>
           {ciclo.nome} · {objetivos.length} {objetivos.length === 1 ? 'objetivo' : 'objetivos'}
-          {ciclo.horas_livres !== null && ` · ${numero.format(ciclo.horas_livres)} h por semana para o ciclo`}
         </small>
       </summary>
       {ciclo.unica_coisa && (
@@ -461,8 +491,8 @@ function ObjetivosDoCiclo({
                 </p>
                 <p className="ajuda">
                   {daSemana.length === 0
-                    ? 'Nada nesta semana ainda. '
-                    : `${daSemana.length} ${daSemana.length === 1 ? 'tarefa' : 'tarefas'} nesta semana. `}
+                    ? 'Nada nesta sprint ainda. '
+                    : `${daSemana.length} ${daSemana.length === 1 ? 'tarefa' : 'tarefas'} nesta sprint. `}
                   <button type="button" className="link" onClick={() => aoCriarTarefa(o.id)}>
                     + tarefa
                   </button>
@@ -496,17 +526,17 @@ function FormDaSemana({ inicio, inicial }: { inicio: string; inicial: SemanaLinh
     const { error } = await supabase
       .from('semana')
       .upsert({ inicio, intencao: intencao.trim() || null, revisao: revisao.trim() || null }, { onConflict: 'inicio' })
-    setAviso(error ? 'Não foi possível salvar a semana.' : 'Salvo.')
+    setAviso(error ? 'Não foi possível salvar a sprint.' : 'Salvo.')
   }
 
   return (
     <form className="intencao-da-semana" onSubmit={salvar}>
       <label>
-        Intenção: o que importa nesta semana
+        Intenção: o que importa nesta sprint
         <textarea rows={2} value={intencao} onChange={(e) => setIntencao(e.target.value)} onBlur={() => salvar()} />
       </label>
       <label>
-        Revisão de sexta: o que funcionou e o que muda na próxima
+        Revisão: o que funcionou e o que muda na próxima
         <textarea rows={2} value={revisao} onChange={(e) => setRevisao(e.target.value)} onBlur={() => salvar()} />
       </label>
       {aviso && <p className="ajuda">{aviso}</p>}
@@ -556,6 +586,7 @@ function NovaNaColuna({
 
 export function FolhaDaTarefa({
   inicio,
+  fim = somarDias(inicio, 6),
   tarefa,
   colunaInicial,
   objetivoInicial,
@@ -567,6 +598,7 @@ export function FolhaDaTarefa({
   aoSalvar,
 }: {
   inicio: string
+  fim?: string
   tarefa: Tarefa | null
   colunaInicial: Coluna
   objetivoInicial: number | null
@@ -584,8 +616,6 @@ export function FolhaDaTarefa({
   const [projetoId, setProjetoId] = useState<number | null>(tarefa?.projeto_id ?? projetoInicial)
   const [areaId, setAreaId] = useState<number | null>(tarefa?.area_id ?? null)
   const [prioridade, setPrioridade] = useState<Prioridade | null>(tarefa?.prioridade ?? null)
-  const diasDestaSemana = diasDaSemana(inicio)
-  const [dia, setDia] = useState<string | null>(tarefa?.dia && diasDestaSemana.includes(tarefa.dia) ? tarefa.dia : null)
   const [erro, setErro] = useState<string | null>(null)
   const [excluindo, setExcluindo] = useState(false)
   const nomeDoProjeto = (p: ProjetoCurto) => (p.cliente ? `${p.cliente} · ${p.nome}` : p.nome)
@@ -601,7 +631,7 @@ export function FolhaDaTarefa({
       projeto_id: projetoId,
       area_id: objetivoId || projetoId ? null : areaId,
       semana: naSemana ? inicio : null,
-      dia: naSemana ? dia : null,
+      dia: null,
       em_andamento: coluna === 'fazendo',
       em_revisao: coluna === 'revisao',
       estado: coluna === 'feito' ? 'feita' : 'aberta',
@@ -624,7 +654,7 @@ export function FolhaDaTarefa({
   return (
     <Folha
       titulo={tarefa ? 'Tarefa' : 'Nova tarefa'}
-      subtitulo={`Semana de ${intervaloDaSemana(inicio)}`}
+      subtitulo={`Sprint de ${intervaloDaSemana(inicio, fim)}`}
       aoFechar={aoFechar}
     >
       <form onSubmit={salvar}>
@@ -651,19 +681,6 @@ export function FolhaDaTarefa({
           <span className="rotulo">Prioridade</span>
           <EscolherPrioridade valor={prioridade} aoMudar={setPrioridade} />
         </div>
-        {coluna !== 'backlog' && (
-          <label>
-            Dia (aparece nos espaços de Hoje)
-            <select value={dia ?? ''} onChange={(e) => setDia(e.target.value || null)}>
-              <option value="">Sem dia: em algum momento da semana</option>
-              {diasDestaSemana.map((d) => (
-                <option key={d} value={d}>
-                  {porExtenso(d)}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
         <label>
           Projeto
           <select

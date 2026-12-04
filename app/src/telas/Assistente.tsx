@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { Texto } from '../componentes/Texto'
 import { mensagemDaFuncao, useConsulta, type Ir } from '../lib/dados'
 import { ListaDePropostas, RevisaoDaSemana, type Proposta } from './Revisao'
+import { TituloDaTela, TituloDoBloco } from '../componentes/Titulos'
 
 type Conversa = { id: number; titulo: string; atualizado_em: string }
 type Mensagem = { id: number; papel: 'usuario' | 'assistente'; texto: string; leituras: string[] | null }
@@ -17,7 +18,9 @@ export function Assistente({ conversaId, ir }: { conversaId?: number; ir: Ir }) 
   if (conversaId !== undefined) return <PaginaDaConversa id={conversaId} ir={ir} />
   return (
     <main>
-      <h1 className="titulo-tela">Assistente</h1>
+      <TituloDaTela tela="assistente" ir={ir}>
+        Assistente
+      </TituloDaTela>
       <p className="ajuda">Ele lê o hub para responder e pode deixar propostas. Nada muda sem você aceitar.</p>
       <div className="colunas">
         <div className="coluna">
@@ -58,7 +61,7 @@ function NovaConversa({ ir }: { ir: Ir }) {
 
   return (
     <section className="bloco">
-      <h2 className="titulo-bloco">Nova conversa</h2>
+      <TituloDoBloco icone="assistente">Nova conversa</TituloDoBloco>
       <CaixaDePergunta texto={texto} aoMudar={setTexto} enviando={enviando} aoEnviar={() => enviar(texto)} />
       {!enviando && (
         <div className="sugestoes">
@@ -129,7 +132,7 @@ function ConversasAnteriores({ ir }: { ir: Ir }) {
   if (lista.length === 0) return null
   return (
     <section className="bloco">
-      <h2 className="titulo-bloco">Conversas anteriores</h2>
+      <TituloDoBloco icone="texto">Conversas anteriores</TituloDoBloco>
       <ul className="lista">
         {lista.map((c) => (
           <li key={c.id}>
