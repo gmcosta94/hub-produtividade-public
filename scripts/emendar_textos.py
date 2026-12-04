@@ -24,20 +24,33 @@ def literal(texto: str) -> str:
     return f'$hub${texto}$hub$'
 
 
-print('do $emendas$\ndeclare\n  v_id bigint;\n  v_sistema bigint := (select id from public.area where tipo = \'sistema\');\nbegin')
+print('do $emendas$\ndeclare\n  v_id bigint;\n  v_area bigint;\nbegin')
 with open(pasta / 'indice.csv', encoding='utf-8') as indice:
     for linha in csv.DictReader(indice):
         corpo = (pasta / linha['arquivo']).read_text(encoding='utf-8').rstrip('\n')
         chave = literal(linha['chave'])
+        pilar = literal(linha['pilar']) if linha.get('pilar') else 'null'
+        # Sem área no índice, o texto é do Sistema; com área, é a estratégia dela.
+        area = (
+            f"(select id from public.area where tipo = 'vida' and nome = {literal(linha['area'])})"
+            if linha.get('area')
+            else "(select id from public.area where tipo = 'sistema')"
+        )
         print(f"""
+  v_area := {area};
   select id into v_id from public.estrategia where chave = {chave};
   if v_id is null then
-    insert into public.estrategia (area_id, titulo, tipo, chave, ordem, corpo)
-    values (v_sistema, {literal(linha['titulo'])}, {literal(linha['tipo'])}, {chave}, {int(linha['ordem'])}, {literal(corpo)});
+    insert into public.estrategia (area_id, titulo, tipo, chave, ordem, corpo, pilar)
+    values (v_area, {literal(linha['titulo'])}, {literal(linha['tipo'])}, {chave}, {int(linha['ordem'])}, {literal(corpo)}, {pilar});
     raise notice 'criado: %', {literal(linha['titulo'])};
-  elsif (select corpo from public.estrategia where id = v_id) is distinct from {literal(corpo)} then
-    perform public.emendar_estrategia(v_id, {literal(corpo)}, {literal(motivo)});
-    update public.estrategia set ordem = {int(linha['ordem'])} where id = v_id;
-    raise notice 'emendado: %', {literal(linha['titulo'])};
+  else
+    if (select corpo from public.estrategia where id = v_id) is distinct from {literal(corpo)} then
+      perform public.emendar_estrategia(v_id, {literal(corpo)}, {literal(motivo)});
+      raise notice 'emendado: %', {literal(linha['titulo'])};
+    end if;
+    update public.estrategia
+       set titulo = {literal(linha['titulo'])}, tipo = {literal(linha['tipo'])}, ordem = {int(linha['ordem'])},
+           pilar = {pilar}, area_id = v_area, ativa = true
+     where id = v_id;
   end if;""")
 print('end;\n$emendas$;')

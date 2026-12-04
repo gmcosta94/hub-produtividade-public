@@ -209,6 +209,32 @@ O acompanhamento deixa de ser fichas e vira linhas como as outras camadas.
 (alta, média, sem, baixa, dentro de cada coluna e nos espaços de Hoje) e
 aparece como etiqueta; não gera aviso nem cobrança.
 
+## Constituição e Arsenal (03/12/2026)
+
+Migração `20261203000019_constituicao_e_arsenal.sql`. O Sistema passa a ter
+duas partes:
+
+- **Constituição** (o quê): um texto curto, "Pilares e limites", com os seis
+  pilares (áreas da vida, plano em escalas, a Única Coisa, captura, trabalho
+  focado e PARA), cada um com o critério de "em dia", e três limites: trabalho
+  em andamento (Fazendo e projetos ativos), áreas em foco e hábitos em
+  construção. Mudar é emenda, com motivo.
+- **Arsenal de técnicas** (o como): textos do tipo `tecnica`, cada um com o
+  pilar a que serve (`estrategia.pilar`), agrupados por pilar. Mudam a qualquer
+  hora; o histórico continua guardado, sem motivo obrigatório.
+
+Os textos antigos de pilares, limites, tamanhos do dia e pesos dos hábitos
+foram apagados, com o histórico. Os métodos de estudo passaram para a
+estratégia da área de Estudos. A coluna de Limites mostra só os seis números
+dos três limites; os outros parâmetros continuam no banco até as telas que os
+usam serem enxugadas.
+
+O mapa segue o fluxograma de 03/12/2026: escalas do plano à esquerda (visão,
+ciclo, semana, dia), as peças à direita (áreas, hábitos, projetos, notas,
+tarefas) e duas práticas em amarelo (captura e sessões de foco). Setas roxas
+passam pela pergunta da Única Coisa; tracejadas são revisões. Tocar numa peça
+mostra o que ela faz, o pilar, as ligações, os limites e as técnicas do pilar.
+
 ## Próximas fases
 
 2. ~~Plano semanal com quadro~~ (feito em 20/11/2026, ver abaixo). Falta

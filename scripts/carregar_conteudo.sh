@@ -21,20 +21,21 @@ echo "== Hábitos e métricas"
 psql "$DB" -v ON_ERROR_STOP=1 -qAt -f scripts/carregar_habitos.sql
 
 echo "== Constituição"
-tail -n +2 "$C/constituicao/indice.csv" | while IFS=, read -r arquivo titulo tipo chave ordem; do
+tail -n +2 "$C/constituicao/indice.csv" | while IFS=, read -r arquivo titulo tipo chave ordem pilar area; do
   [ -z "$arquivo" ] && continue
   if [ ! -f "$C/constituicao/$arquivo" ]; then
     echo "arquivo não encontrado: $C/constituicao/$arquivo" >&2
     exit 1
   fi
   psql "$DB" -v ON_ERROR_STOP=1 -qAt \
-    -v titulo="$titulo" -v tipo="$tipo" -v chave="$chave" -v ordem="$ordem" \
+    -v titulo="$titulo" -v tipo="$tipo" -v chave="$chave" -v ordem="$ordem" -v pilar="$pilar" -v area="$area" \
     -v corpo="$(cat "$C/constituicao/$arquivo")" <<'SQL'
 with nova as (
-  insert into public.estrategia (area_id, titulo, tipo, chave, ordem, corpo)
-  select a.id, :'titulo', :'tipo', :'chave', :'ordem'::int, :'corpo'
+  insert into public.estrategia (area_id, titulo, tipo, chave, ordem, corpo, pilar)
+  select a.id, :'titulo', :'tipo', :'chave', :'ordem'::int, :'corpo', nullif(:'pilar', '')
   from public.area a
-  where a.tipo = 'sistema'
+  -- Sem área no índice, o texto é do Sistema; com área, é a estratégia dela.
+  where (case when :'area' = '' then a.tipo = 'sistema' else a.tipo = 'vida' and a.nome = :'area' end)
     and not exists (select 1 from public.estrategia e where e.chave = :'chave')
   returning 1
 )

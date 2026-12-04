@@ -2,20 +2,37 @@ import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { Texto } from './Texto'
 import { textoDoErro, useConsulta } from '../lib/dados'
+import { PILARES, type IdDoPilar } from '../lib/fluxo'
 
-type Tipo = 'pilar' | 'processo' | 'limite' | 'plano' | 'regra'
-type Estrategia = { id: number; titulo: string; tipo: Tipo; corpo: string | null }
+type Tipo = 'pilar' | 'processo' | 'limite' | 'plano' | 'regra' | 'tecnica'
+type Estrategia = { id: number; titulo: string; tipo: Tipo; corpo: string | null; pilar: IdDoPilar | null }
 type Versao = { id: number; motivo: string | null; criado_em: string }
 type HabitoCurto = { id: number; nome: string; estrategia_id: number | null; area_id: number }
 
 // Os textos de uma área, lidos como um documento só: cada tópico abre e fecha
-// pelo título. Na área Sistema eles formam a Constituição, e mudar um texto é
-// uma emenda, com motivo.
-export function Estrategias({ areaId, constituicao, abrirId }: { areaId: number; constituicao: boolean; abrirId?: number }) {
-  const textos = useConsulta<Estrategia[]>(
-    () => supabase.from('estrategia').select('id, titulo, tipo, corpo').eq('area_id', areaId).eq('ativa', true).order('ordem').order('id'),
-    [areaId],
-  )
+// pelo título. Na área Sistema, tipos separa a Constituição (pilar: mudar é uma
+// emenda, com motivo) do Arsenal (tecnica: muda a qualquer hora, agrupado por
+// pilar).
+export function Estrategias({
+  areaId,
+  constituicao,
+  abrirId,
+  tipos,
+  porPilar = false,
+  abertosDeInicio = 'primeiro',
+}: {
+  areaId: number
+  constituicao: boolean
+  abrirId?: number
+  tipos?: Tipo[]
+  porPilar?: boolean
+  abertosDeInicio?: 'primeiro' | 'todos' | 'nenhum'
+}) {
+  const textos = useConsulta<Estrategia[]>(() => {
+    let q = supabase.from('estrategia').select('id, titulo, tipo, corpo, pilar').eq('area_id', areaId).eq('ativa', true)
+    if (tipos) q = q.in('tipo', tipos)
+    return q.order('ordem').order('id')
+  }, [areaId, tipos?.join()])
   const habitos = useConsulta<HabitoCurto[]>(() =>
     supabase.from('habito').select('id, nome, estrategia_id, area_id').eq('ativo', true).order('ordem'),
   )
@@ -23,9 +40,18 @@ export function Estrategias({ areaId, constituicao, abrirId }: { areaId: number;
   const [abertos, setAbertos] = useState<Set<number> | null>(null)
   const [criando, setCriando] = useState(false)
   const lista = textos.dados ?? []
+  const deInicio = constituicao ? abertosDeInicio : 'todos'
   const abertosAgora =
     abertos ??
-    new Set(abrirId !== undefined ? [abrirId] : constituicao ? lista.slice(0, 1).map((x) => x.id) : lista.map((x) => x.id))
+    new Set(
+      abrirId !== undefined
+        ? [abrirId]
+        : deInicio === 'todos'
+          ? lista.map((x) => x.id)
+          : deInicio === 'primeiro'
+            ? lista.slice(0, 1).map((x) => x.id)
+            : [],
+    )
 
   function alternar(id: number) {
     const novo = new Set(abertosAgora)
@@ -39,6 +65,7 @@ export function Estrategias({ areaId, constituicao, abrirId }: { areaId: number;
       <NovoTexto
         areaId={areaId}
         constituicao={constituicao}
+        tecnica={tipos?.includes('tecnica') ?? false}
         aoCancelar={() => setCriando(false)}
         aoCriar={(id) => {
           textos.recarregar()
@@ -50,11 +77,26 @@ export function Estrategias({ areaId, constituicao, abrirId }: { areaId: number;
   }
 
   const todosAbertos = lista.length > 0 && lista.every((x) => abertosAgora.has(x.id))
+  const topico = (x: Estrategia) => (
+    <Topico
+      key={x.id}
+      texto={x}
+      aberto={abertosAgora.has(x.id)}
+      aoAlternar={() => alternar(x.id)}
+      areaId={areaId}
+      constituicao={constituicao}
+      habitos={habitos.dados ?? []}
+      aoMudar={textos.recarregar}
+      aoMudarHabitos={habitos.recarregar}
+    />
+  )
 
   return (
     <>
       {textos.carregou && lista.length === 0 && (
-        <p className="vazio pequeno">{constituicao ? 'A Constituição ainda não tem textos.' : 'Esta área ainda não tem estratégia escrita.'}</p>
+        <p className="vazio pequeno">
+          {constituicao ? 'A Constituição ainda não tem textos.' : 'Esta área ainda não tem estratégia escrita.'}
+        </p>
       )}
       {lista.length > 1 && (
         <p className="acoes-do-documento">
@@ -67,28 +109,32 @@ export function Estrategias({ areaId, constituicao, abrirId }: { areaId: number;
           </button>
         </p>
       )}
-      {lista.length > 0 && (
-        <div className="documento">
-          {lista.map((x) => (
-            <Topico
-              key={x.id}
-              texto={x}
-              aberto={abertosAgora.has(x.id)}
-              aoAlternar={() => alternar(x.id)}
-              areaId={areaId}
-              constituicao={constituicao}
-              habitos={habitos.dados ?? []}
-              aoMudar={textos.recarregar}
-              aoMudarHabitos={habitos.recarregar}
-            />
-          ))}
-        </div>
+      {lista.length > 0 &&
+        (porPilar ? (
+          PILARES.filter((p) => lista.some((x) => x.pilar === p.id))
+            .map((p) => ({ chave: p.id, titulo: p.nome, itens: lista.filter((x) => x.pilar === p.id) }))
+            .concat(
+              lista.some((x) => !x.pilar)
+                ? [{ chave: 'outros' as IdDoPilar, titulo: 'Sem pilar', itens: lista.filter((x) => !x.pilar) }]
+                : [],
+            )
+            .map((g) => (
+              <div key={g.chave} className="grupo-do-arsenal">
+                <h3 className="pilar-do-arsenal">{g.titulo}</h3>
+                <div className="documento">{g.itens.map(topico)}</div>
+              </div>
+            ))
+        ) : (
+          <div className="documento">{lista.map(topico)}</div>
+        ))}
+      {/* A Constituição é um texto só; técnicas e estratégias podem ser várias. */}
+      {!tipos?.includes('pilar') && (
+        <p>
+          <button type="button" className="botao" onClick={() => setCriando(true)}>
+            {tipos?.includes('tecnica') ? 'Nova técnica' : constituicao ? 'Novo texto' : 'Nova estratégia'}
+          </button>
+        </p>
       )}
-      <p>
-        <button type="button" className="botao" onClick={() => setCriando(true)}>
-          {constituicao ? 'Novo texto' : 'Nova estratégia'}
-        </button>
-      </p>
     </>
   )
 }
@@ -113,7 +159,12 @@ function Topico({
   aoMudarHabitos: () => void
 }) {
   const versoes = useConsulta<Versao[]>(
-    () => supabase.from('estrategia_versao').select('id, motivo, criado_em').eq('estrategia_id', texto.id).order('criado_em', { ascending: false }),
+    () =>
+      supabase
+        .from('estrategia_versao')
+        .select('id, motivo, criado_em')
+        .eq('estrategia_id', texto.id)
+        .order('criado_em', { ascending: false }),
     [texto.id],
   )
   const [painel, setPainel] = useState<'historico' | 'habitos' | null>(null)
@@ -121,8 +172,8 @@ function Topico({
   const [corpo, setCorpo] = useState(texto.corpo ?? '')
   const [motivo, setMotivo] = useState('')
   const [erro, setErro] = useState<string | null>(null)
-  // Preencher um texto vazio não é emenda.
-  const pedeMotivo = constituicao && Boolean(texto.corpo?.trim())
+  // Preencher um texto vazio não é emenda, e técnica do Arsenal muda sem motivo.
+  const pedeMotivo = constituicao && texto.tipo !== 'tecnica' && Boolean(texto.corpo?.trim())
   const ligados = habitos.filter((h) => h.estrategia_id === texto.id)
   const livres = habitos.filter((h) => h.estrategia_id === null && (constituicao || h.area_id === areaId))
   const emendas = versoes.dados ?? []
@@ -172,7 +223,11 @@ function Topico({
               {pedeMotivo && (
                 <label>
                   Motivo da emenda
-                  <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Por que esta regra muda agora" />
+                  <input
+                    value={motivo}
+                    onChange={(e) => setMotivo(e.target.value)}
+                    placeholder="Por que esta regra muda agora"
+                  />
                 </label>
               )}
               {erro && <p className="erro">{erro}</p>}
@@ -204,7 +259,7 @@ function Topico({
                     Histórico de emendas ({emendas.length})
                   </button>
                 )}
-                {(ligados.length > 0 || livres.length > 0) && (
+                {!constituicao && (ligados.length > 0 || livres.length > 0) && (
                   <button type="button" className="link" onClick={() => alternarPainel('habitos')}>
                     Hábitos ligados ({ligados.length})
                   </button>
@@ -265,16 +320,19 @@ function Topico({
 function NovoTexto({
   areaId,
   constituicao,
+  tecnica,
   aoCancelar,
   aoCriar,
 }: {
   areaId: number
   constituicao: boolean
+  tecnica: boolean
   aoCancelar: () => void
   aoCriar: (id: number) => void
 }) {
   const [titulo, setTitulo] = useState('')
-  const [tipo, setTipo] = useState<Tipo>(constituicao ? 'processo' : 'plano')
+  const [tipo, setTipo] = useState<Tipo>(tecnica ? 'tecnica' : constituicao ? 'pilar' : 'plano')
+  const [pilar, setPilar] = useState<IdDoPilar>('escalas')
   const [corpo, setCorpo] = useState('')
   const [erro, setErro] = useState<string | null>(null)
 
@@ -283,7 +341,7 @@ function NovoTexto({
     if (!titulo.trim()) return setErro('Dê um título ao texto.')
     const { data, error } = await supabase
       .from('estrategia')
-      .insert({ area_id: areaId, titulo: titulo.trim(), tipo, corpo })
+      .insert({ area_id: areaId, titulo: titulo.trim(), tipo, corpo, pilar: tipo === 'tecnica' ? pilar : null })
       .select('id')
       .single()
     if (error || !data) return setErro(textoDoErro(error, 'Não foi possível criar o texto.'))
@@ -297,16 +355,29 @@ function NovoTexto({
           Título
           <input value={titulo} onChange={(e) => setTitulo(e.target.value)} />
         </label>
-        <label>
-          Tipo
-          <select value={tipo} onChange={(e) => setTipo(e.target.value as Tipo)}>
-            <option value="pilar">Pilar: um princípio</option>
-            <option value="processo">Processo: um passo a passo</option>
-            <option value="limite">Limite: um teto</option>
-            <option value="plano">Plano: o que fazer nesta área</option>
-            <option value="regra">Regra: uma decisão já tomada</option>
-          </select>
-        </label>
+        {tecnica ? (
+          <label>
+            Serve ao pilar
+            <select value={pilar} onChange={(e) => setPilar(e.target.value as IdDoPilar)}>
+              {PILARES.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          !constituicao && (
+            <label>
+              Tipo
+              <select value={tipo} onChange={(e) => setTipo(e.target.value as Tipo)}>
+                <option value="plano">Plano: o que fazer nesta área</option>
+                <option value="processo">Processo: um passo a passo</option>
+                <option value="regra">Regra: uma decisão já tomada</option>
+              </select>
+            </label>
+          )
+        )}
         <label>
           Texto (Markdown)
           <textarea rows={12} value={corpo} onChange={(e) => setCorpo(e.target.value)} />

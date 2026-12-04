@@ -1,346 +1,342 @@
 import type { Tela } from './dados'
 
-// O fluxo do hub: cada elo, de onde ele vem na teoria, com quem se liga e
-// onde entra a escolha da pessoa. A tela Sistema desenha e explica este mapa;
-// os números (parâmetros) e os textos da Constituição entram pelas chaves.
+// O Sistema em duas partes: os pilares (o quê) e as técnicas (o como). O mapa
+// mostra como as peças do hub se ligam; cada peça serve a um pilar.
+
+export type IdDoPilar = 'areas' | 'escalas' | 'prioridade' | 'captura' | 'foco' | 'para'
+
+export const PILARES: { id: IdDoPilar; nome: string; autor: string }[] = [
+  { id: 'areas', nome: 'Áreas da vida', autor: 'Ali Abdaal' },
+  { id: 'escalas', nome: 'Plano em escalas', autor: 'Cal Newport' },
+  { id: 'prioridade', nome: 'A Única Coisa', autor: 'Gary Keller' },
+  { id: 'captura', nome: 'Captura', autor: 'David Allen' },
+  { id: 'foco', nome: 'Trabalho focado', autor: 'Cal Newport' },
+  { id: 'para', nome: 'PARA', autor: 'Tiago Forte' },
+]
+
+// Os limites da Constituição, em três grupos. Os outros parâmetros do banco
+// não aparecem no Sistema.
+export const LIMITES: { titulo: string; ajuda: string; chaves: string[] }[] = [
+  {
+    titulo: 'Trabalho em andamento',
+    ajuda: 'Não trava: acima do número, o quadro fica vermelho (ou amarelo, no total de projetos).',
+    chaves: ['fazendo_max', 'projetos_ativos_max', 'projetos_por_cliente_max', 'projetos_total_max'],
+  },
+  {
+    titulo: 'Áreas em foco',
+    ajuda: 'Trava: o ciclo não aceita mais áreas em foco do que isto.',
+    chaves: ['areas_em_foco_max'],
+  },
+  {
+    titulo: 'Hábitos em construção',
+    ajuda: 'Trava: para adotar um novo, outro passa para a rotina.',
+    chaves: ['habitos_essenciais_max'],
+  },
+]
 
 export type IdDoElo =
-  | 'sistema'
-  | 'areas'
-  | 'habitos'
-  | 'visao'
-  | 'ciclo'
-  | 'semana'
-  | 'dia'
-  | 'foco'
-  | 'projetos'
-  | 'tarefas'
-  | 'captura'
-  | 'notas'
+  'visao' | 'ciclo' | 'semana' | 'dia' | 'foco' | 'areas' | 'habitos' | 'projetos' | 'notas' | 'tarefas' | 'captura'
 
 export type Elo = {
   id: IdDoElo
   nome: string
   titulo: string
   faz: string
-  bases: string[]
+  pilar: IdDoPilar
+  // Prática ligada às peças (amarelo no mapa), e não uma peça com dados próprios.
+  pratica?: boolean
   ligacoes: { com: IdDoElo; como: string }[]
-  voce: string
   parametros: string[]
-  textos: string[]
   tela?: Tela
 }
 
 export const ELOS: Record<IdDoElo, Elo> = {
-  sistema: {
-    id: 'sistema',
-    nome: 'Sistema',
-    titulo: 'Sistema: a moldura',
-    faz: 'Guarda as regras que valem em todas as escalas: os pilares, os limites em número e os processos. As outras telas executam o que está aqui, e o banco recusa o que passa de um limite.',
-    bases: [
-      'Shane Parrish: decidir as regras com calma, para não precisar decidir no calor do dia.',
-      'Leveza: tudo mapeado, pouco comprometido.',
-    ],
-    ligacoes: [
-      { com: 'areas', como: 'limita quantas áreas ficam em foco' },
-      { com: 'ciclo', como: 'confere o plano do ciclo antes de ele começar' },
-      { com: 'habitos', como: 'limita os hábitos em construção' },
-      { com: 'dia', como: 'define os tamanhos do dia e os espaços de tarefa' },
-      { com: 'projetos', como: 'limita os projetos ativos' },
-    ],
-    voce: 'Os números e os textos são seus. Mudar um texto é uma emenda e pede o motivo; o histórico fica guardado.',
-    parametros: ['areas_em_foco_max', 'objetivos_por_area_max', 'projetos_ativos_max', 'habitos_essenciais_max'],
-    textos: ['pilares', 'limites'],
-  },
-  areas: {
-    id: 'areas',
-    nome: 'Áreas',
-    titulo: 'Áreas da vida',
-    faz: 'Tudo no hub pertence a uma área. Cada área tem uma visão de longo prazo, um padrão mínimo e um modo no ciclo: foco, manutenção ou pausa.',
-    bases: [
-      'Ali Abdaal: a vida dividida em áreas, para nada importante ficar de fora.',
-      'Cal Newport: estações; nem tudo fica em foco ao mesmo tempo.',
-    ],
-    ligacoes: [
-      { com: 'visao', como: 'cada área guarda a sua visão' },
-      { com: 'ciclo', como: 'o ciclo escolhe o modo de cada área' },
-      { com: 'habitos', como: 'os hábitos de base sustentam o padrão mínimo' },
-      { com: 'notas', como: 'é o A do PARA' },
-      { com: 'projetos', como: 'todo projeto é de uma área' },
-    ],
-    voce: 'Quais áreas existem, o que é "está ok" em cada uma e qual entra em foco a cada ciclo.',
-    parametros: ['areas_em_foco_max'],
-    textos: [],
-    tela: 'areas',
-  },
   visao: {
     id: 'visao',
     nome: 'Visão',
     titulo: 'Visão de longo prazo',
-    faz: 'O Norte: como cada área está daqui a alguns anos. É escrita antes de qualquer ciclo e fica no alto do Plano; o ciclo olha para ela para escolher o foco, a única coisa e o porquê de cada objetivo.',
-    bases: ['Gary Keller: da visão de alguns anos até o agora, cada escala servindo à de cima.'],
+    faz: 'Como cada área está daqui a alguns anos. É o Norte: cada ciclo começa relendo a visão.',
+    pilar: 'escalas',
     ligacoes: [
-      { com: 'areas', como: 'é montada a partir delas' },
-      { com: 'ciclo', como: 'dá o porquê dos objetivos' },
+      { com: 'areas', como: 'cada área guarda a sua visão' },
+      { com: 'ciclo', como: 'o ciclo pergunta o que mais a aproxima' },
     ],
-    voce: 'Você escreve a visão de cada área e relê no começo de cada ciclo.',
     parametros: [],
-    textos: [],
     tela: 'plano',
   },
   ciclo: {
     id: 'ciclo',
     nome: 'Ciclo',
     titulo: 'Plano do ciclo',
-    faz: 'Um período com poucas áreas em foco, uma única coisa e até dois objetivos por área em foco. O plano é guiado em seis passos e termina conferindo as regras do Sistema.',
-    bases: [
-      'Cal Newport: plano em escalas; o ciclo dá a direção, a semana e o dia executam.',
-      'Gary Keller: a única coisa que torna o resto mais fácil ou desnecessário.',
-      'Inteligência Pragmática (na leitura do hub): o objetivo passa por definir, planejar e executar.',
-    ],
+    faz: 'Um período de um mês a um semestre, com poucas áreas em foco, a única coisa do ciclo, os objetivos e os hábitos em construção.',
+    pilar: 'escalas',
     ligacoes: [
-      { com: 'visao', como: 'parte dela' },
-      { com: 'areas', como: 'escolhe o modo de cada uma' },
+      { com: 'visao', como: 'parte dela; a revisão do ciclo volta a ela' },
       { com: 'projetos', como: 'cada objetivo vira um ou mais projetos' },
-      { com: 'semana', como: 'a semana herda a única coisa' },
+      { com: 'habitos', como: 'escolhe os hábitos em construção' },
+      { com: 'semana', como: 'a sprint puxa o que serve ao ciclo' },
     ],
-    voce: 'O tamanho do ciclo, a semana base (de onde saem as horas livres), as áreas em foco, o padrão mínimo das outras, a única coisa e os objetivos.',
-    parametros: [
-      'objetivos_por_area_max',
-      'margem_capacidade',
-      'horas_nivel_leve',
-      'horas_nivel_moderado',
-      'horas_nivel_intenso',
-    ],
-    textos: ['plano_em_escalas'],
+    parametros: ['areas_em_foco_max', 'habitos_essenciais_max'],
     tela: 'plano',
   },
   semana: {
     id: 'semana',
     nome: 'Semana',
-    titulo: 'Plano semanal',
-    faz: 'Começa lembrando os objetivos do ciclo e monta a semana num quadro: Backlog, A fazer, Fazendo, Em revisão e Feito. Em revisão é o que saiu das suas mãos (espera retorno) e não conta no limite de Fazendo. Cada tarefa pode ter prioridade alta, média ou baixa. O que sobra volta ao Backlog. A revisão de sexta fecha a semana e alimenta a seguinte.',
-    bases: ['Cal Newport: o plano semanal como ponte entre o ciclo e o dia.'],
+    titulo: 'Plano da semana',
+    faz: 'O quadro das tarefas: Backlog, A fazer, Fazendo, Em revisão e Feito. A revisão ao fechar alimenta a seguinte e sobe para o ciclo.',
+    pilar: 'escalas',
     ligacoes: [
       { com: 'ciclo', como: 'puxa os objetivos e a única coisa' },
-      { com: 'tarefas', como: 'traz as tarefas para o quadro da semana' },
+      { com: 'tarefas', como: 'traz as tarefas para o quadro' },
       { com: 'dia', como: 'cada dia sai da semana' },
     ],
-    voce: 'A intenção da semana e a revisão de sexta.',
-    parametros: ['margem_capacidade', 'fazendo_max'],
-    textos: ['plano_em_escalas'],
+    parametros: ['fazendo_max'],
     tela: 'plano',
   },
   dia: {
     id: 'dia',
     nome: 'Dia',
     titulo: 'Plano do dia',
-    faz: 'O tamanho do dia, a única coisa de hoje, os espaços de tarefa, os blocos de tempo e os rituais de início e de fim. Os blocos podem começar pela semana base e se ligar a tarefas; "Plano pronto" guarda a primeira versão, e o plano continua podendo mudar. Hoje também mostra os hábitos do dia.',
-    bases: ['Gary Keller: a única coisa de hoje.', 'Cal Newport: o dia com começo e fim, e cada hora com um trabalho.'],
+    faz: 'A única coisa de hoje e os blocos de tempo, que podem atender a tarefas da semana. Os rituais de início e de fim abrem e fecham o dia.',
+    pilar: 'escalas',
     ligacoes: [
-      { com: 'semana', como: 'sai da semana; os blocos começam pela semana base' },
-      { com: 'tarefas', como: 'um bloco pode atender a uma tarefa da semana' },
-      { com: 'habitos', como: 'os hábitos aparecem em Hoje' },
-      { com: 'foco', como: 'as sessões acontecem dentro do dia' },
+      { com: 'semana', como: 'sai da semana; o que sobra volta para ela' },
+      { com: 'tarefas', como: 'um bloco pode atender a uma tarefa' },
+      { com: 'foco', como: 'as sessões acontecem dentro dos blocos' },
     ],
-    voce: 'Os tamanhos do dia e os rituais, do seu jeito.',
-    parametros: ['espacos_extras_dia'],
-    textos: ['tamanhos_do_dia', 'ritual_inicio', 'ritual_fim'],
+    parametros: [],
     tela: 'hoje',
   },
   foco: {
     id: 'foco',
-    nome: 'Foco',
+    nome: 'Sessões de foco',
     titulo: 'Sessões de foco',
-    faz: 'O tempo de trabalho concentrado, registrado por área. O histórico mostra as horas de foco e estudo de cada semana.',
-    bases: ['Cal Newport: trabalho profundo, em blocos protegidos.'],
-    ligacoes: [
-      { com: 'dia', como: 'acontecem dentro do dia' },
-      { com: 'tarefas', como: 'cada sessão serve a uma entrega' },
-      { com: 'areas', como: 'o histórico é por área' },
-    ],
-    voce: 'Como você conduz a sessão e como estuda vídeos e livros.',
+    faz: 'O trabalho concentrado, com escopo antes e revisão no fim, registrado por área.',
+    pilar: 'foco',
+    pratica: true,
+    ligacoes: [{ com: 'dia', como: 'acontecem dentro dos blocos do dia' }],
     parametros: [],
-    textos: ['sessao_de_foco', 'estudo_videos', 'estudo_livros'],
-    tela: 'hoje',
+    tela: 'foco',
+  },
+  areas: {
+    id: 'areas',
+    nome: 'Áreas',
+    titulo: 'Áreas da vida',
+    faz: 'Tudo no hub pertence a uma área. Cada uma tem visão, estratégia, hábitos e notas, e um modo no ciclo: foco, manutenção ou pausa.',
+    pilar: 'areas',
+    ligacoes: [
+      { com: 'visao', como: 'cada área guarda a sua visão' },
+      { com: 'habitos', como: 'cada hábito é de uma área' },
+      { com: 'notas', como: 'é o A do PARA' },
+    ],
+    parametros: ['areas_em_foco_max'],
+    tela: 'areas',
   },
   habitos: {
     id: 'habitos',
     nome: 'Hábitos',
     titulo: 'Hábitos',
-    faz: 'Três camadas. Em construção: os poucos hábitos que você está adotando agora. Padrão mínimo: o que segura as áreas fora do foco. Acompanhamento: o que vale registrar quando der, sem pendência nem cobrança. Um hábito em construção que vira rotina passa para acompanhamento e abre a vaga.',
-    bases: [
-      'James Clear: hábitos pequenos, com versão mínima; acompanhar só o que importa, e do jeito mais fácil.',
-      'Gary Keller: um hábito de cada vez, até ele ficar automático.',
-    ],
+    faz: 'Os poucos em construção, escolhidos no ciclo, e os da rotina, registrados sem cobrança. Um hábito em construção que vira rotina abre a vaga.',
+    pilar: 'areas',
     ligacoes: [
-      { com: 'areas', como: 'sustentam o padrão mínimo' },
-      { com: 'dia', como: 'são marcados em Hoje' },
+      { com: 'areas', como: 'cada hábito é de uma área' },
+      { com: 'ciclo', como: 'o ciclo escolhe os em construção' },
     ],
-    voce: 'Quais hábitos, o peso e a meta de cada um.',
     parametros: ['habitos_essenciais_max'],
-    textos: ['pesos_dos_habitos'],
     tela: 'habitos',
   },
   projetos: {
     id: 'projetos',
     nome: 'Projetos',
     titulo: 'Projetos',
-    faz: 'Um resultado com fim, de uma área. Os projetos ficam num quadro: Algum dia, Ativos e Concluídos. Os limites de ativos valem por frente (os pessoais juntos e cada cliente do trabalho separado) e no total. Não travam: acima deles o quadro fica vermelho (frente) ou amarelo (total), pedindo para pausar ou concluir um. Projeto ativo sem tarefa na semana fica marcado: falta a próxima ação.',
-    bases: ['Tiago Forte: o P do PARA; projeto tem fim, área não.'],
+    faz: 'Um resultado com fim, de uma área: Algum dia, Ativos e Concluídos. Os ativos têm limite por frente (pessoais, cada cliente) e no total.',
+    pilar: 'para',
     ligacoes: [
-      { com: 'ciclo', como: 'serve a um objetivo do ciclo' },
-      { com: 'tarefas', como: 'se divide em tarefas' },
-      { com: 'notas', como: 'reúne as notas do projeto' },
+      { com: 'ciclo', como: 'servem a um objetivo do ciclo' },
+      { com: 'tarefas', como: 'se dividem em tarefas' },
+      { com: 'notas', como: 'reúnem as notas do projeto' },
+      { com: 'captura', como: 'um item da entrada pode virar projeto' },
     ],
-    voce: 'O que vira projeto e como se sabe que acabou.',
     parametros: ['projetos_ativos_max', 'projetos_por_cliente_max', 'projetos_total_max'],
-    textos: [],
     tela: 'tarefas',
-  },
-  tarefas: {
-    id: 'tarefas',
-    nome: 'Tarefas',
-    titulo: 'Tarefas',
-    faz: 'O que chega pela captura fica em Entrada até ser decidido. Decidida, a tarefa ganha área ou projeto e vai para a semana e para o dia.',
-    bases: ['David Allen: decidir a próxima ação antes de fazer.'],
-    ligacoes: [
-      { com: 'captura', como: 'chegam pela entrada' },
-      { com: 'projetos', como: 'pertencem a um projeto ou a uma área' },
-      { com: 'semana', como: 'são escolhidas para a semana' },
-      { com: 'foco', como: 'são o que a sessão entrega' },
-      { com: 'notas', como: 'o projeto junta as duas' },
-    ],
-    voce: 'Quantos espaços de tarefa o dia tem.',
-    parametros: ['espacos_extras_dia'],
-    textos: [],
-    tela: 'tarefas',
-  },
-  captura: {
-    id: 'captura',
-    nome: 'Captura',
-    titulo: 'Captura',
-    faz: 'Um lugar só para tirar da cabeça o que aparece. Nada é decidido na hora: vira tarefa ou nota depois.',
-    bases: ['David Allen: a mente é para ter ideias, não para guardá-las.'],
-    ligacoes: [
-      { com: 'tarefas', como: 'entra como tarefa em Entrada' },
-      { com: 'notas', como: 'ou como nota' },
-    ],
-    voce: 'Quando e como você esvazia a entrada.',
-    parametros: [],
-    textos: ['captura'],
-    tela: 'hoje',
   },
   notas: {
     id: 'notas',
     nome: 'Notas',
     titulo: 'Notas',
     faz: 'Cada nota fica em projeto, área, recurso ou arquivo, conforme o que está ligado a ela.',
-    bases: ['Tiago Forte: PARA, organizar pelo uso e não pelo assunto.'],
+    pilar: 'para',
     ligacoes: [
-      { com: 'areas', como: 'é o A do PARA' },
       { com: 'projetos', como: 'é o P do PARA' },
-      { com: 'captura', como: 'chegam pela captura' },
+      { com: 'areas', como: 'é o A do PARA' },
+      { com: 'captura', como: 'um item da entrada pode virar nota' },
     ],
-    voce: 'O que vale guardar.',
     parametros: [],
-    textos: [],
     tela: 'notas',
+  },
+  tarefas: {
+    id: 'tarefas',
+    nome: 'Tarefas',
+    titulo: 'Tarefas',
+    faz: 'A próxima ação, de um projeto ou de uma área. Desce para a semana e para os blocos do dia; o que não foi feito sobe de volta.',
+    pilar: 'escalas',
+    ligacoes: [
+      { com: 'projetos', como: 'pertencem a um projeto ou a uma área' },
+      { com: 'semana', como: 'são escolhidas para a semana' },
+      { com: 'dia', como: 'um bloco do dia atende a uma tarefa' },
+      { com: 'captura', como: 'chegam pela entrada' },
+    ],
+    parametros: ['fazendo_max'],
+    tela: 'tarefas',
+  },
+  captura: {
+    id: 'captura',
+    nome: 'Captura',
+    titulo: 'Captura',
+    faz: 'Uma entrada só para tirar da cabeça o que aparece. Depois, cada item vira tarefa, projeto ou nota, é feito na hora ou descartado.',
+    pilar: 'captura',
+    pratica: true,
+    ligacoes: [
+      { com: 'tarefas', como: 'vira tarefa' },
+      { com: 'projetos', como: 'vira projeto' },
+      { com: 'notas', como: 'vira nota' },
+    ],
+    parametros: [],
+    tela: 'tarefas',
   },
 }
 
-// O desenho: três colunas (áreas, escalas do plano, execução) dentro da moldura.
-const COLUNA = { esquerda: 12, centro: 132, direita: 252 }
-const LINHA = [44, 112, 180, 248, 316]
-export const CAIXA = { largura: 96, altura: 40 }
-export const TAMANHO_DO_MAPA = { largura: 360, altura: 372 }
+// O desenho: escalas do plano à esquerda, as peças à direita.
+const COLUNA = [8, 136, 264]
+const LINHA = [8, 76, 144, 212, 280, 348]
+export const CAIXA = { largura: 108, altura: 38 }
+export const TAMANHO_DO_MAPA = { largura: 380, altura: 394 }
 
-export const POSICAO: Record<Exclude<IdDoElo, 'sistema'>, { x: number; y: number }> = {
-  areas: { x: COLUNA.esquerda, y: LINHA[0] },
-  habitos: { x: COLUNA.esquerda, y: LINHA[2] },
-  visao: { x: COLUNA.centro, y: LINHA[0] },
-  ciclo: { x: COLUNA.centro, y: LINHA[1] },
-  semana: { x: COLUNA.centro, y: LINHA[2] },
-  dia: { x: COLUNA.centro, y: LINHA[3] },
-  foco: { x: COLUNA.centro, y: LINHA[4] },
-  projetos: { x: COLUNA.direita, y: LINHA[1] },
-  tarefas: { x: COLUNA.direita, y: LINHA[2] },
-  captura: { x: COLUNA.direita, y: LINHA[3] },
-  notas: { x: COLUNA.direita, y: LINHA[4] },
+export const POSICAO: Record<IdDoElo, { x: number; y: number }> = {
+  visao: { x: COLUNA[0], y: LINHA[0] },
+  areas: { x: COLUNA[2], y: LINHA[0] },
+  ciclo: { x: COLUNA[0], y: LINHA[1] },
+  habitos: { x: COLUNA[1], y: LINHA[1] },
+  projetos: { x: COLUNA[1], y: LINHA[2] },
+  notas: { x: COLUNA[2], y: LINHA[2] },
+  semana: { x: COLUNA[0], y: LINHA[3] },
+  tarefas: { x: COLUNA[1], y: LINHA[3] },
+  dia: { x: COLUNA[0], y: LINHA[4] },
+  captura: { x: COLUNA[2], y: LINHA[4] },
+  foco: { x: COLUNA[1], y: LINHA[5] },
 }
 
-const meio = (id: Exclude<IdDoElo, 'sistema'>) => POSICAO[id].x + CAIXA.largura / 2
-const topo = (id: Exclude<IdDoElo, 'sistema'>) => POSICAO[id].y
-const base = (id: Exclude<IdDoElo, 'sistema'>) => POSICAO[id].y + CAIXA.altura
-const centroY = (id: Exclude<IdDoElo, 'sistema'>) => POSICAO[id].y + CAIXA.altura / 2
-const esquerda = (id: Exclude<IdDoElo, 'sistema'>) => POSICAO[id].x
-const direita = (id: Exclude<IdDoElo, 'sistema'>) => POSICAO[id].x + CAIXA.largura
+const x0 = (id: IdDoElo) => POSICAO[id].x
+const x1 = (id: IdDoElo) => POSICAO[id].x + CAIXA.largura
+const y0 = (id: IdDoElo) => POSICAO[id].y
+const y1 = (id: IdDoElo) => POSICAO[id].y + CAIXA.altura
+const ym = (id: IdDoElo) => POSICAO[id].y + CAIXA.altura / 2
+const P = 3 // folga para a ponta da seta
 
-// tipo: desce = o plano desce de escala; sobe = revisão; liga = ligação de dados.
-export type Seta = { de: IdDoElo; para: IdDoElo; tipo: 'desce' | 'sobe' | 'liga'; d: string }
+// tipo: unica = passa pela pergunta da Única Coisa; revisao = a revisão sobe;
+// liga = ligação entre as peças. dupla = seta nas duas pontas.
+export type Seta = { de: IdDoElo; para: IdDoElo; tipo: 'unica' | 'revisao' | 'liga'; dupla?: boolean; d: string }
 
-const descer = (de: 'visao' | 'ciclo' | 'semana' | 'dia', para: 'ciclo' | 'semana' | 'dia' | 'foco'): Seta[] => [
-  { de, para, tipo: 'desce', d: `M${meio(de) - 14} ${base(de)} L${meio(de) - 14} ${topo(para) - 3}` },
-  { de: para, para: de, tipo: 'sobe', d: `M${meio(de) + 14} ${topo(para)} L${meio(de) + 14} ${base(de) + 3}` },
+// Uma escala desce para a seguinte (roxo) e a revisão sobe (tracejado).
+const escala = (de: IdDoElo, para: IdDoElo): Seta[] => [
+  { de, para, tipo: 'unica', d: `M${x0(de) + 40} ${y1(de)} L${x0(de) + 40} ${y0(para) - P}` },
+  { de: para, para: de, tipo: 'revisao', d: `M${x0(de) + 68} ${y0(para)} L${x0(de) + 68} ${y1(de) + P}` },
 ]
 
 export const SETAS: Seta[] = [
+  ...escala('visao', 'ciclo'),
+  ...escala('ciclo', 'semana'),
+  ...escala('semana', 'dia'),
   {
-    de: 'areas',
-    para: 'visao',
+    de: 'visao',
+    para: 'areas',
     tipo: 'liga',
-    d: `M${direita('areas')} ${centroY('areas')} L${esquerda('visao') - 3} ${centroY('visao')}`,
-  },
-  {
-    de: 'areas',
-    para: 'ciclo',
-    tipo: 'liga',
-    d: `M${meio('areas') + 24} ${base('areas')} L${meio('areas') + 24} ${centroY('ciclo')} L${esquerda('ciclo') - 3} ${centroY('ciclo')}`,
+    dupla: true,
+    d: `M${x1('visao') + P} ${ym('visao')} L${x0('areas') - P} ${ym('areas')}`,
   },
   {
     de: 'areas',
     para: 'habitos',
     tipo: 'liga',
-    d: `M${meio('areas') - 20} ${base('areas')} L${meio('areas') - 20} ${topo('habitos') - 3}`,
+    d: `M${x0('areas') + 26} ${y1('areas')} L${x0('areas') + 26} ${ym('habitos')} L${x1('habitos') + P} ${ym('habitos')}`,
   },
   {
-    de: 'habitos',
-    para: 'dia',
+    de: 'areas',
+    para: 'notas',
     tipo: 'liga',
-    d: `M${meio('habitos')} ${base('habitos')} L${meio('habitos')} ${centroY('dia')} L${esquerda('dia') - 3} ${centroY('dia')}`,
+    d: `M${x0('areas') + 70} ${y1('areas')} L${x0('areas') + 70} ${y0('notas') - P}`,
   },
-  ...descer('visao', 'ciclo'),
-  ...descer('ciclo', 'semana'),
-  ...descer('semana', 'dia'),
-  ...descer('dia', 'foco'),
+  {
+    de: 'ciclo',
+    para: 'habitos',
+    tipo: 'unica',
+    d: `M${x1('ciclo')} ${ym('ciclo') - 6} L${x0('habitos') - P} ${ym('habitos') - 6}`,
+  },
   {
     de: 'ciclo',
     para: 'projetos',
+    tipo: 'unica',
+    d: `M${x1('ciclo')} ${y1('ciclo') - 8} L${x1('ciclo') + 10} ${y1('ciclo') - 8} L${x1('ciclo') + 10} ${ym('projetos')} L${x0('projetos') - P} ${ym('projetos')}`,
+  },
+  {
+    de: 'projetos',
+    para: 'notas',
     tipo: 'liga',
-    d: `M${direita('ciclo')} ${centroY('ciclo')} L${esquerda('projetos') - 3} ${centroY('projetos')}`,
+    dupla: true,
+    d: `M${x1('projetos') + P} ${ym('projetos') - 6} L${x0('notas') - P} ${ym('notas') - 6}`,
   },
   {
     de: 'projetos',
     para: 'tarefas',
-    tipo: 'liga',
-    d: `M${meio('projetos')} ${base('projetos')} L${meio('projetos')} ${topo('tarefas') - 3}`,
+    tipo: 'unica',
+    d: `M${x0('projetos') + 54} ${y1('projetos')} L${x0('projetos') + 54} ${y0('tarefas') - P}`,
+  },
+  {
+    de: 'semana',
+    para: 'tarefas',
+    tipo: 'unica',
+    d: `M${x1('semana')} ${ym('semana') - 7} L${x0('tarefas') - P} ${ym('tarefas') - 7}`,
   },
   {
     de: 'tarefas',
     para: 'semana',
-    tipo: 'liga',
-    d: `M${esquerda('tarefas')} ${centroY('tarefas')} L${direita('semana') + 3} ${centroY('semana')}`,
+    tipo: 'revisao',
+    d: `M${x0('tarefas')} ${ym('tarefas') + 7} L${x1('semana') + P} ${ym('semana') + 7}`,
+  },
+  {
+    de: 'dia',
+    para: 'tarefas',
+    tipo: 'unica',
+    d: `M${x1('dia')} ${ym('dia') - 6} L${x0('tarefas') + 24} ${ym('dia') - 6} L${x0('tarefas') + 24} ${y1('tarefas') + P}`,
+  },
+  {
+    de: 'tarefas',
+    para: 'dia',
+    tipo: 'revisao',
+    d: `M${x0('tarefas') + 40} ${y1('tarefas')} L${x0('tarefas') + 40} ${ym('dia') + 6} L${x1('dia') + P} ${ym('dia') + 6}`,
   },
   {
     de: 'captura',
     para: 'tarefas',
     tipo: 'liga',
-    d: `M${meio('captura')} ${topo('captura')} L${meio('captura')} ${base('tarefas') + 3}`,
+    d: `M${x0('captura')} ${ym('captura')} L${x0('tarefas') + 84} ${ym('captura')} L${x0('tarefas') + 84} ${y1('tarefas') + P}`,
+  },
+  {
+    de: 'captura',
+    para: 'projetos',
+    tipo: 'liga',
+    d: `M${x0('captura') + 26} ${y0('captura')} L${x0('captura') + 26} ${ym('projetos') + 8} L${x1('projetos') + P} ${ym('projetos') + 8}`,
   },
   {
     de: 'captura',
     para: 'notas',
     tipo: 'liga',
-    d: `M${meio('captura')} ${base('captura')} L${meio('captura')} ${topo('notas') - 3}`,
+    d: `M${x0('captura') + 70} ${y0('captura')} L${x0('captura') + 70} ${y1('notas') + P}`,
+  },
+  {
+    de: 'dia',
+    para: 'foco',
+    tipo: 'liga',
+    d: `M${x0('dia') + 20} ${y1('dia')} L${x0('dia') + 20} ${ym('foco')} L${x0('foco') - P} ${ym('foco')}`,
   },
 ]

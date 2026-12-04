@@ -24,6 +24,8 @@
   --ambar: #e9a23b;
   --ambar-leve: #fbeed6;
   --ambar-tinta: #7a4a08;
+  --roxo: #7b4fd6;
+  --revisao: #3a9ad0;
 
   --alerta: #a8402b;
   --serie-foco: #1478a0;
@@ -53,6 +55,8 @@
     --ambar: #edb25c;
     --ambar-leve: #2e2414;
     --ambar-tinta: #f2c987;
+    --roxo: #b497f5;
+    --revisao: #6dbbe6;
     --alerta: #f08a6b;
     --serie-foco: #2a93c2;
     --serie-estudo: #d77a22;
@@ -2830,35 +2834,9 @@ h3.titulo-bloco,
 .mapa-do-hub {
   display: block;
   width: 100%;
-  max-width: 480px;
+  max-width: 520px;
   margin: 8px auto 0;
   font-family: inherit;
-}
-
-.mapa-do-hub .moldura rect {
-  fill: none;
-  stroke: var(--anel);
-  stroke-width: 1;
-  stroke-dasharray: 5 4;
-}
-
-.mapa-do-hub .moldura text {
-  fill: var(--suave);
-  font-size: 12px;
-}
-
-.mapa-do-hub .moldura {
-  cursor: pointer;
-}
-
-.mapa-do-hub .moldura.selecionada rect {
-  stroke: var(--grupo-sistema);
-  stroke-width: 1.5;
-}
-
-.mapa-do-hub .moldura.selecionada text {
-  fill: var(--texto);
-  font-weight: 600;
 }
 
 .mapa-do-hub .elo {
@@ -2867,30 +2845,29 @@ h3.titulo-bloco,
 
 .mapa-do-hub .elo rect {
   fill: var(--cartao);
-  stroke: var(--linha);
+  stroke: var(--anel);
   stroke-width: 1;
 }
 
 .mapa-do-hub .elo text {
   fill: var(--texto);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
+  pointer-events: none;
 }
 
-.mapa-do-hub .elo.grupo-areas rect {
-  stroke: #9b8fd6;
+.mapa-do-hub .elo.pratica rect {
+  fill: var(--ambar-leve);
+  stroke: var(--ambar);
 }
 
-.mapa-do-hub .elo.grupo-escalas rect {
-  stroke: #7fb3bd;
+.mapa-do-hub .elo.pratica text {
+  fill: var(--ambar-tinta);
 }
 
 .mapa-do-hub .elo.ligado rect {
-  fill: var(--destaque-leve);
-}
-
-.mapa-do-hub .elo.ligado text {
-  fill: var(--texto-destaque-leve);
+  stroke: var(--destaque);
+  stroke-width: 1.5;
 }
 
 .mapa-do-hub .elo.selecionado rect {
@@ -2902,8 +2879,7 @@ h3.titulo-bloco,
   fill: var(--sobre-destaque);
 }
 
-.mapa-do-hub .elo:focus-visible rect,
-.mapa-do-hub .moldura:focus-visible rect {
+.mapa-do-hub .elo:focus-visible rect {
   stroke: var(--texto);
   stroke-width: 2;
 }
@@ -2914,27 +2890,37 @@ h3.titulo-bloco,
 
 .mapa-do-hub .seta {
   fill: none;
-  stroke: var(--anel);
-  stroke-width: 1.2;
+  stroke: var(--mudo);
+  stroke-width: 1.3;
+  transition: opacity 0.15s;
 }
 
-.mapa-do-hub .seta.sobe {
-  stroke-dasharray: 4 3;
+.mapa-do-hub .seta.unica {
+  stroke: var(--roxo);
+  stroke-width: 1.6;
+}
+
+.mapa-do-hub .seta.revisao {
+  stroke: var(--revisao);
+  stroke-dasharray: 3 3;
 }
 
 .mapa-do-hub .seta.acesa {
-  stroke: var(--destaque);
-  stroke-width: 1.6;
+  stroke-width: 2.2;
+}
+
+.mapa-do-hub .seta.apagada {
+  opacity: 0.25;
 }
 
 .legenda-do-mapa {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px 18px;
-  margin: 10px 0 0;
+  gap: 6px 16px;
+  margin: 10px 0 12px;
   color: var(--suave);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
 }
 
 .legenda-do-mapa span {
@@ -2944,16 +2930,46 @@ h3.titulo-bloco,
 }
 
 .legenda-do-mapa .traco {
-  width: 22px;
-  border-top: 1.5px solid var(--suave);
+  width: 20px;
+  border-top: 2px solid var(--mudo);
 }
 
-.legenda-do-mapa .traco.tracejado {
-  border-top-style: dashed;
+.legenda-do-mapa .traco.unica {
+  border-top-color: var(--roxo);
 }
 
-.explicacao-do-elo h3 {
-  margin: 16px 0 6px;
+.legenda-do-mapa .traco.revisao {
+  border-top: 2px dashed var(--revisao);
+}
+
+.legenda-do-mapa .caixinha {
+  width: 14px;
+  height: 10px;
+  border: 1px solid var(--ambar);
+  border-radius: 3px;
+  background: var(--ambar-leve);
+}
+
+.ajuda.centro {
+  text-align: center;
+}
+
+.explicacao-do-elo .nome-do-elo {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.pilar-do-elo {
+  color: var(--suave);
+  font-size: 0.875rem;
+}
+
+.pilar-do-elo strong {
+  color: var(--texto);
+}
+
+.explicacao-do-elo h4 {
+  margin: 14px 0 6px;
   color: var(--suave);
   font-size: 0.75rem;
   font-weight: 600;
@@ -2961,17 +2977,30 @@ h3.titulo-bloco,
   text-transform: uppercase;
 }
 
-.explicacao-do-elo .cartao > p:first-child {
-  margin-top: 0;
+.grupo-de-limites + .grupo-de-limites {
+  margin-top: 16px;
 }
 
-.explicacao-do-elo .bases {
+.grupo-de-limites h3 {
   margin: 0;
-  padding-left: 18px;
+  font-size: 0.9375rem;
 }
 
-.explicacao-do-elo .bases li + li {
-  margin-top: 4px;
+.grupo-de-limites .ajuda {
+  margin: 2px 0 6px;
+}
+
+.grupo-do-arsenal + .grupo-do-arsenal {
+  margin-top: 14px;
+}
+
+.pilar-do-arsenal {
+  margin: 0 0 6px;
+  color: var(--suave);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .explicacao-do-elo .ligacoes {
