@@ -8,6 +8,7 @@ import { Texto } from '../componentes/Texto'
 import { FolhaDoCadastro } from './CadastroDeHabitos'
 import { Habitos } from './Habitos'
 import { TituloDaTela } from '../componentes/Titulos'
+import { CONTEXTOS, type Contexto } from '../lib/contexto'
 
 type Painel = {
   id: number
@@ -130,6 +131,10 @@ function PaginaDaArea({ area, ir, aoMudar }: { area: Painel; ir: Ir; aoMudar: ()
     [area.id],
   )
   const areasDaVida = useAreas()
+  // O contexto decide em que quadro (profissional ou pessoal) ficam as
+  // tarefas e os projetos da área.
+  const [contextoEscolhido, setContexto] = useState<Contexto | null>(null)
+  const contexto = contextoEscolhido ?? areasDaVida.find((a) => a.id === area.id)?.contexto
   const [minimo, setMinimo] = useState(area.padrao_minimo ?? '')
   const [erro, setErro] = useState<string | null>(null)
   const [novoHabito, setNovoHabito] = useState(false)
@@ -173,6 +178,29 @@ function PaginaDaArea({ area, ir, aoMudar }: { area: Painel; ir: Ir; aoMudar: ()
           ))}
         </div>
       </header>
+      {contexto && (
+        <div className="contexto-da-area">
+          <span>Tarefas e projetos no quadro</span>
+          <div className="segmentos" role="radiogroup" aria-label="Quadro da área">
+            {CONTEXTOS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                role="radio"
+                aria-checked={contexto === c.id}
+                className={contexto === c.id ? 'ativo' : undefined}
+                onClick={() => {
+                  if (contexto === c.id) return
+                  setContexto(c.id)
+                  mudar({ contexto: c.id })
+                }}
+              >
+                {c.nome}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {area.modo === 'pausa' && (
         <label className="rever-pausa">
           Rever a pausa em
@@ -210,7 +238,7 @@ function PaginaDaArea({ area, ir, aoMudar }: { area: Painel; ir: Ir; aoMudar: ()
               '–'
             )}
           </dd>
-          <small>{area.habitos_de_base > 0 ? 'na meta da semana' : 'sem hábito de base'}</small>
+          <small>{area.habitos_de_base > 0 ? 'na meta da semana' : 'sem hábito de rotina'}</small>
         </div>
         <div>
           <dt>Foco e estudo</dt>

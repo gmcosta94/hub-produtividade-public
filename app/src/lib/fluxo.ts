@@ -19,8 +19,15 @@ export const PILARES: { id: IdDoPilar; nome: string; autor: string }[] = [
 export const LIMITES: { titulo: string; ajuda: string; chaves: string[] }[] = [
   {
     titulo: 'Trabalho em andamento',
-    ajuda: 'Não trava: acima do número, o quadro fica vermelho (ou amarelo, no total de projetos).',
-    chaves: ['fazendo_max', 'projetos_ativos_max', 'projetos_por_cliente_max', 'projetos_total_max'],
+    ajuda:
+      'Cada contexto tem os seus: o profissional cabe no expediente, o pessoal nas horas fora dele. Não trava: acima do número, o quadro fica vermelho (ou amarelo, no total de projetos profissionais).',
+    chaves: [
+      'fazendo_profissional_max',
+      'projetos_profissionais_max',
+      'projetos_por_cliente_max',
+      'fazendo_pessoal_max',
+      'projetos_pessoais_max',
+    ],
   },
   {
     titulo: 'Áreas em foco',
@@ -90,7 +97,7 @@ export const ELOS: Record<IdDoElo, Elo> = {
       { com: 'tarefas', como: 'traz as tarefas para o quadro' },
       { com: 'dia', como: 'cada dia sai da sprint' },
     ],
-    parametros: ['fazendo_max'],
+    parametros: ['fazendo_profissional_max', 'fazendo_pessoal_max'],
     tela: 'plano',
   },
   dia: {
@@ -149,7 +156,7 @@ export const ELOS: Record<IdDoElo, Elo> = {
     id: 'projetos',
     nome: 'Projetos',
     titulo: 'Projetos',
-    faz: 'Um resultado com fim, de uma área: Algum dia, Ativos e Concluídos. Os ativos têm limite por frente (pessoais, cada cliente) e no total.',
+    faz: 'Um resultado com fim, de uma área: Algum dia, Ativos e Concluídos. Profissional e pessoal ficam em quadros separados, cada um com o seu limite de ativos; no profissional, cada cliente também.',
     pilar: 'para',
     ligacoes: [
       { com: 'ciclo', como: 'servem a um objetivo do ciclo' },
@@ -157,7 +164,7 @@ export const ELOS: Record<IdDoElo, Elo> = {
       { com: 'notas', como: 'reúnem as notas do projeto' },
       { com: 'captura', como: 'um item da entrada pode virar projeto' },
     ],
-    parametros: ['projetos_ativos_max', 'projetos_por_cliente_max', 'projetos_total_max'],
+    parametros: ['projetos_profissionais_max', 'projetos_por_cliente_max', 'projetos_pessoais_max'],
     tela: 'tarefas',
   },
   notas: {
@@ -186,7 +193,7 @@ export const ELOS: Record<IdDoElo, Elo> = {
       { com: 'dia', como: 'um bloco do dia atende a uma tarefa' },
       { com: 'captura', como: 'chegam pela entrada' },
     ],
-    parametros: ['fazendo_max'],
+    parametros: ['fazendo_profissional_max', 'fazendo_pessoal_max'],
     tela: 'tarefas',
   },
   captura: {

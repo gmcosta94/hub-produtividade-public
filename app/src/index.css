@@ -4327,7 +4327,7 @@ h3.titulo-bloco,
   flex-wrap: wrap;
 }
 
-/* Fazendo acima do limite combinado (fazendo_max): não trava, mas fica em vermelho. */
+/* Fazendo acima do limite do contexto (fazendo_profissional_max, fazendo_pessoal_max): não trava, mas fica em vermelho. */
 .coluna-da-semana.sobrecarregada {
   background: color-mix(in srgb, var(--alerta) 14%, var(--cartao));
   box-shadow: inset 0 0 0 2px var(--alerta);
@@ -4973,5 +4973,50 @@ h3.titulo-bloco,
 
   .lado-da-tela {
     width: 100%;
+  }
+}
+
+/* Profissional e pessoal: o switch do quadro e o contexto da área. */
+.switch-de-contexto {
+  display: inline-flex;
+  flex: none;
+}
+
+.switch-de-contexto button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.quadro-da-semana-inteiro > .switch-de-contexto {
+  margin-bottom: 12px;
+}
+
+.contexto-da-area {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: -4px 0 14px;
+  color: var(--suave);
+  font-size: 0.875rem;
+}
+
+.contexto-da-area .segmentos button {
+  padding: 5px 10px;
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 767px) {
+  .lado-da-tela .switch-de-contexto {
+    width: 100%;
+  }
+
+  .lado-da-tela .switch-de-contexto button {
+    flex: 1;
+    justify-content: center;
   }
 }

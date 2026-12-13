@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import { corDaArea } from '../lib/areas'
 import { SemanaBase } from '../componentes/SemanaBase'
+import type { Contexto } from '../lib/contexto'
 import { PlanoSemanal } from './Semana'
 import { CadastroDeHabitos } from './CadastroDeHabitos'
 import { hoje } from '../lib/datas'
@@ -20,7 +21,14 @@ type Ciclo = {
   semanas_por_sprint: number
   planejado_em: string | null
 }
-type AreaDoPlano = { id: number; nome: string; modo: Modo; visao: string | null; padrao_minimo: string | null }
+type AreaDoPlano = {
+  id: number
+  nome: string
+  modo: Modo
+  contexto: Contexto
+  visao: string | null
+  padrao_minimo: string | null
+}
 type Nivel = 'leve' | 'moderado' | 'intenso'
 type Objetivo = {
   id: number
@@ -76,7 +84,7 @@ export function Plano({ ir }: { ir: Ir }) {
   const areas = useConsulta<AreaDoPlano[]>(() =>
     supabase
       .from('area')
-      .select('id, nome, modo, visao, padrao_minimo')
+      .select('id, nome, modo, contexto, visao, padrao_minimo')
       .eq('tipo', 'vida')
       .eq('ativa', true)
       .order('ordem'),

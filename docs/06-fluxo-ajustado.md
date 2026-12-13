@@ -262,6 +262,38 @@ se liga ("Liga com"). Cada seção abre com um ícone, e a ação que pertence a
 direita do título, em vez de solta no pé. O menu do computador usa os mesmos
 ícones da barra do celular.
 
+## Profissional e pessoal (12/12/2026)
+
+Migração `20261212000021_contexto_profissional_pessoal.sql`. Tarefas de
+trabalho e estudo juntas com as pessoais eram coisa demais num quadro só, e
+dois quadros em lugares diferentes eram piores de acompanhar. A escolha foi um
+switch, e não duas faixas no mesmo quadro: abertas juntas, as faixas voltavam a
+ser informação demais.
+
+- **O contexto vem da área**: `area.contexto` (`profissional` ou `pessoal`).
+  Carreira e Estudos são profissionais; muda na página da área. Projeto e
+  tarefa herdam da área (`v_projeto.contexto`, `v_tarefa.contexto`). Tarefa sem
+  área guarda o seu (`tarefa.contexto`), escolhido na folha da tarefa, que
+  começa no quadro à vista.
+- **Um quadro por vez**: o switch Profissional | Pessoal fica no título de
+  Projetos e Tarefas e no quadro da sprint do Plano, e vale para o quadro da
+  sprint e o de projetos. A escolha fica no aparelho
+  (`app/src/lib/contexto.ts`). A entrada continua única: capturar não pede
+  decisão. Hábitos, notas e os blocos do dia não mudam; nas listas de escolha,
+  áreas e projetos aparecem em dois grupos, o contexto à vista primeiro.
+- **Limites por contexto**, porque o profissional cabe no expediente e o
+  pessoal nas horas fora dele, que são menos:
+  - Fazendo: `fazendo_profissional_max` (o antigo `fazendo_max`, 3) e
+    `fazendo_pessoal_max` (2).
+  - Projetos ativos: `projetos_profissionais_max` (o antigo total menos os
+    pessoais), `projetos_por_cliente_max` (só no profissional) e
+    `projetos_pessoais_max` (o antigo `projetos_ativos_max`, que agora conta as
+    áreas pessoais, e não mais os projetos sem cliente).
+  - Continuam sem trava. No pessoal, o total acima deixa Ativos em vermelho;
+    no profissional, um cliente acima deixa em vermelho e o total, em amarelo.
+- A conferência do ciclo conta os projetos profissionais e os pessoais.
+- O campo de cliente do projeto só aparece em área profissional.
+
 ## Próximas fases
 
 2. ~~Plano semanal com quadro~~ (feito em 20/11/2026, ver abaixo). A

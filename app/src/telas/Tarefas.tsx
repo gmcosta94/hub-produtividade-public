@@ -9,6 +9,8 @@ import { FolhaDaTarefa, NavegarSprint, QuadroDaSemana, type PedidoDeTarefa } fro
 import { CAMPOS_DA_TAREFA, colunaDa, type Tarefa } from '../lib/tarefas'
 import { useObjetivosDoCiclo, type ObjetivoDoCiclo } from '../lib/objetivos'
 import { TituloDaTela, TituloDoBloco } from '../componentes/Titulos'
+import { SwitchDeContexto } from '../componentes/SwitchDeContexto'
+import { NOME_DO_CONTEXTO, emGrupos, useContexto, type Contexto } from '../lib/contexto'
 
 type EstadoDoProjeto = 'algum_dia' | 'ativo' | 'pausado' | 'concluido'
 type Projeto = {
@@ -21,6 +23,7 @@ type Projeto = {
   objetivo_id: number | null
   objetivo: string | null
   cliente: string | null
+  contexto: Contexto
   tarefas_abertas: number
   tarefas_feitas: number
   tarefas_na_semana: number
@@ -70,7 +73,7 @@ export function Tarefas({ projetoId, ir }: { projetoId?: number; ir: Ir }) {
 
   return (
     <main>
-      <TituloDaTela tela="tarefas" ir={ir}>
+      <TituloDaTela tela="tarefas" ir={ir} lado={<SwitchDeContexto />}>
         Projetos e Tarefas
       </TituloDaTela>
       <Entrada
@@ -251,8 +254,8 @@ function Entrada({
 }
 
 // ── Quadro de projetos ──────────────────────────────────────────────────────
-// Algum dia · Ativos · Concluídos. O limite de ativos vale por frente: os
-// pessoais juntos, e cada cliente do trabalho separado.
+// Algum dia · Ativos · Concluídos, do contexto à vista. Cada contexto tem o
+// seu limite de ativos; no profissional, cada cliente também.
 
 function QuadroDeProjetos({
   projetos,
@@ -271,30 +274,41 @@ function QuadroDeProjetos({
     supabase
       .from('parametro')
       .select('chave, valor')
-      .in('chave', ['projetos_ativos_max', 'projetos_por_cliente_max', 'projetos_total_max']),
+      .in('chave', ['projetos_pessoais_max', 'projetos_por_cliente_max', 'projetos_profissionais_max']),
   )
+  const contexto = useContexto()
+  const profissional = contexto === 'profissional'
   const [arrastando, setArrastando] = useState<number | null>(null)
   const [novo, setNovo] = useState<ColunaDeProjeto | null>(null)
   const [verConcluidos, setVerConcluidos] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const p = (chave: string, padrao: number) =>
     Number((parametros.dados ?? []).find((x) => x.chave === chave)?.valor ?? padrao)
-  const porColuna = (c: ColunaDeProjeto) => projetos.filter((x) => colunaDoProjeto(x) === c)
+  // Um contexto por vez, como no quadro da sprint.
+  const doContexto = projetos.filter((x) => x.contexto === contexto)
+  const porColuna = (c: ColunaDeProjeto) => doContexto.filter((x) => colunaDoProjeto(x) === c)
   const ativos = porColuna('ativo')
-  // Frentes de trabalho: os pessoais juntos ('') e cada cliente (sem diferença de maiúsculas).
-  const frentes = new Map<string, { nome: string; n: number }>()
-  for (const x of ativos) {
-    const chave = (x.cliente ?? '').toLowerCase()
-    const f = frentes.get(chave) ?? { nome: x.cliente ?? 'Pessoais', n: 0 }
-    f.n++
-    frentes.set(chave, f)
-  }
-  // Os limites não travam (o banco aceita): acima deles o quadro avisa.
-  const limiteDa = (chave: string) => (chave === '' ? p('projetos_ativos_max', 3) : p('projetos_por_cliente_max', 2))
-  const acima = [...frentes.entries()].filter(([chave, f]) => f.n > limiteDa(chave))
-  const clientesAcima = new Set(acima.map(([chave]) => chave))
-  const limiteTotal = p('projetos_total_max', 7)
+  // Cada contexto tem o seu total. No profissional, cada cliente também tem
+  // limite (sem diferença de maiúsculas).
+  const limiteTotal = profissional ? p('projetos_profissionais_max', 4) : p('projetos_pessoais_max', 2)
+  const limiteDoCliente = p('projetos_por_cliente_max', 2)
+  const clientes = new Map<string, { nome: string; n: number }>()
+  if (profissional)
+    for (const x of ativos) {
+      if (!x.cliente) continue
+      const chave = x.cliente.toLowerCase()
+      const f = clientes.get(chave) ?? { nome: x.cliente, n: 0 }
+      f.n++
+      clientes.set(chave, f)
+    }
+  // Os limites não travam (o banco aceita): acima deles o quadro avisa. No
+  // pessoal, o total é o limite da frente (vermelho); no profissional, o
+  // cliente acima fica vermelho e o total, amarelo.
+  const acima = [...clientes.values()].filter((f) => f.n > limiteDoCliente)
+  const clientesAcima = new Set([...clientes.entries()].filter(([, f]) => f.n > limiteDoCliente).map(([c]) => c))
   const totalAcima = ativos.length > limiteTotal
+  const sobrecarga = acima.length > 0 || (!profissional && totalAcima)
+  const atencao = profissional && totalAcima
 
   async function mover(projeto: Projeto, para: ColunaDeProjeto) {
     if (colunaDoProjeto(projeto) === para) return
@@ -314,19 +328,15 @@ function QuadroDeProjetos({
     <section className="bloco faixa-projetos">
       <TituloDoBloco icone="projetos">Projetos</TituloDoBloco>
       <p className="ajuda">
-        Ativos:{' '}
-        {[
-          ['', frentes.get('') ?? { nome: 'Pessoais', n: 0 }] as const,
-          ...[...frentes.entries()].filter(([c]) => c !== ''),
-        ].map(([chave, f], i) => (
+        {NOME_DO_CONTEXTO[contexto]}, ativos:{' '}
+        {[...clientes.entries()].map(([chave, f]) => (
           <span key={chave} className={clientesAcima.has(chave) ? 'frente-acima' : undefined}>
-            {i > 0 && ' · '}
-            {chave === '' ? 'pessoais' : f.nome} {f.n} de {limiteDa(chave)}
+            {f.nome} {f.n} de {limiteDoCliente} ·{' '}
           </span>
         ))}
-        <span className={totalAcima ? 'total-acima' : undefined}>
-          {' '}
-          · total {ativos.length} de {limiteTotal}
+        <span className={totalAcima ? (profissional ? 'total-acima' : 'frente-acima') : undefined}>
+          {profissional && clientes.size > 0 ? 'total ' : ''}
+          {ativos.length} de {limiteTotal}
         </span>
         . Projeto ativo sem tarefa na sprint fica marcado: falta a próxima ação.
       </p>
@@ -343,31 +353,31 @@ function QuadroDeProjetos({
             <section
               key={c.id}
               className={`coluna-da-semana coluna-de-projetos${arrastando !== null ? ' recebe' : ''}${
-                c.id === 'ativo' && acima.length > 0
-                  ? ' sobrecarregada'
-                  : c.id === 'ativo' && totalAcima
-                    ? ' em-atencao'
-                    : ''
+                c.id === 'ativo' && sobrecarga ? ' sobrecarregada' : c.id === 'ativo' && atencao ? ' em-atencao' : ''
               }`}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => soltar(e, c.id)}
             >
               <h3 className="cabeca-da-coluna">
-                {c.id === 'ativo' && acima.length > 0 ? `${c.nome}: sobrecarga` : c.nome}
+                {c.id === 'ativo' && sobrecarga ? `${c.nome}: sobrecarga` : c.nome}
                 <small>{c.id === 'ativo' ? `${lista.length} de ${limiteTotal}` : lista.length}</small>
               </h3>
               {c.id === 'ativo' && acima.length > 0 && (
                 <p className="aviso-de-sobrecarga" role="status">
-                  {acima
-                    .map(([chave, f]) => `${chave === '' ? 'Pessoais' : f.nome}: ${f.n} de ${limiteDa(chave)}`)
-                    .join(' · ')}
-                  . Pause ou conclua um projeto dessa frente antes de ativar outro.
+                  {acima.map((f) => `${f.nome}: ${f.n} de ${limiteDoCliente}`).join(' · ')}. Pause ou conclua um projeto
+                  desse cliente antes de ativar outro.
                 </p>
               )}
-              {c.id === 'ativo' && totalAcima && (
+              {c.id === 'ativo' && !profissional && totalAcima && (
+                <p className="aviso-de-sobrecarga" role="status">
+                  {ativos.length} projetos pessoais ativos, acima dos {limiteTotal}. Pause ou conclua um antes de ativar
+                  outro.
+                </p>
+              )}
+              {c.id === 'ativo' && atencao && (
                 <p className="aviso-de-atencao" role="status">
-                  {ativos.length} ativos no total, acima dos {limiteTotal}. Vale pausar algum para não espalhar a
-                  atenção.
+                  {ativos.length} projetos profissionais ativos, acima dos {limiteTotal}. Vale pausar algum para não
+                  espalhar a atenção.
                 </p>
               )}
               {recolhida ? (
@@ -764,7 +774,10 @@ function FolhaDoProjeto({
   const [objetivoId, setObjetivoId] = useState<number | null>(projeto?.objetivo_id ?? null)
   const [estado, setEstado] = useState<ColunaDeProjeto>(estadoInicial)
   const [erro, setErro] = useState<string | null>(null)
+  const contextoAtual = useContexto()
   const daArea = objetivos.filter((o) => o.area_id === areaId)
+  // Cliente só faz sentido no profissional.
+  const comCliente = areas.find((a) => a.id === areaId)?.contexto === 'profissional' || !!projeto?.cliente
   const nomesDeClientes = [...new Set((clientes.dados ?? []).map((c) => c.cliente))].sort()
 
   async function salvar(e: FormEvent) {
@@ -773,7 +786,7 @@ function FolhaDoProjeto({
     const dados = {
       nome: nome.trim(),
       area_id: areaId,
-      cliente: cliente.trim() || null,
+      cliente: comCliente ? cliente.trim() || null : null,
       resultado: resultado.trim() || null,
       objetivo_id: objetivoId,
       estado: projeto?.estado === 'pausado' && estado === 'algum_dia' ? 'pausado' : estado,
@@ -803,27 +816,33 @@ function FolhaDoProjeto({
               }}
             >
               <option value="">Escolha</option>
-              {areas.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.nome}
-                </option>
+              {emGrupos(areas, (a) => a.contexto, contextoAtual).map((g) => (
+                <optgroup key={g.contexto} label={g.nome}>
+                  {g.itens.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.nome}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </label>
-          <label>
-            Cliente (trabalho)
-            <input
-              value={cliente}
-              onChange={(e) => setCliente(e.target.value)}
-              list="clientes-dos-projetos"
-              placeholder="vazio = pessoal"
-            />
-            <datalist id="clientes-dos-projetos">
-              {nomesDeClientes.map((c) => (
-                <option key={c} value={c} />
-              ))}
-            </datalist>
-          </label>
+          {comCliente && (
+            <label>
+              Cliente
+              <input
+                value={cliente}
+                onChange={(e) => setCliente(e.target.value)}
+                list="clientes-dos-projetos"
+                placeholder="vazio = sem cliente"
+              />
+              <datalist id="clientes-dos-projetos">
+                {nomesDeClientes.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+            </label>
+          )}
         </div>
         <label>
           Acaba quando

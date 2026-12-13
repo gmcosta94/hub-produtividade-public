@@ -1,3 +1,4 @@
+import type { Contexto } from './contexto'
 import type { Prioridade } from './prioridade'
 
 export type Tarefa = {
@@ -17,12 +18,13 @@ export type Tarefa = {
   cliente: string | null
   em_revisao: boolean
   prioridade: Prioridade | null
+  contexto: Contexto
 }
 
 export type Coluna = 'backlog' | 'afazer' | 'fazendo' | 'revisao' | 'feito'
 
 export const CAMPOS_DA_TAREFA =
-  'id, titulo, detalhe, estado, area_id, area, projeto_id, projeto, dia, semana, objetivo_id, objetivo, em_andamento, cliente, em_revisao, prioridade'
+  'id, titulo, detalhe, estado, area_id, area, projeto_id, projeto, dia, semana, objetivo_id, objetivo, em_andamento, cliente, em_revisao, prioridade, contexto'
 
 // A coluna do quadro sai do estado da tarefa e da sprint que se está olhando.
 export function colunaDa(t: Tarefa, inicio: string, fim: string = inicio): Coluna {

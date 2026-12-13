@@ -1,6 +1,7 @@
 // A consulta é uma função nova a cada desenho da tela; quem diz quando reler é `deps`.
 /* oxlint-disable react-hooks/exhaustive-deps */
 import { useCallback, useEffect, useState } from 'react'
+import type { Contexto } from './contexto'
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 
@@ -37,11 +38,11 @@ export function useConsulta<T>(consulta: () => PromiseLike<Resposta>, deps: read
 }
 
 export type Modo = 'foco' | 'manutencao' | 'pausa'
-export type Area = { id: number; nome: string; modo: Modo }
+export type Area = { id: number; nome: string; modo: Modo; contexto: Contexto }
 
 export function useAreas(): Area[] {
   const { dados } = useConsulta<Area[]>(() =>
-    supabase.from('area').select('id, nome, modo').eq('tipo', 'vida').eq('ativa', true).order('ordem'),
+    supabase.from('area').select('id, nome, modo, contexto').eq('tipo', 'vida').eq('ativa', true).order('ordem'),
   )
   return dados ?? []
 }

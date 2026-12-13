@@ -4,20 +4,18 @@
 
 -- Áreas ----------------------------------------------------------------------
 -- Todas começam em manutenção; o modo de cada uma é ajustado no painel.
-insert into area (nome, tipo, modo, ordem) values
-  ('Carreira',  'vida',    'manutencao', 1),
-  ('Estudos',   'vida',    'manutencao', 2),
-  ('Saúde',     'vida',    'manutencao', 3),
-  ('Finanças',  'vida',    'manutencao', 4),
-  ('Família',   'vida',    'manutencao', 5),
-  ('Religião',  'vida',    'manutencao', 6),
-  ('Lazer',     'vida',    'manutencao', 7),
-  ('Sistema',   'sistema', null,         99);
+-- Carreira e Estudos são profissionais (cabem no expediente); as outras, pessoais.
+insert into area (nome, tipo, modo, ordem, contexto) values
+  ('Carreira',  'vida',    'manutencao', 1,  'profissional'),
+  ('Estudos',   'vida',    'manutencao', 2,  'profissional'),
+  ('Saúde',     'vida',    'manutencao', 3,  'pessoal'),
+  ('Finanças',  'vida',    'manutencao', 4,  'pessoal'),
+  ('Família',   'vida',    'manutencao', 5,  'pessoal'),
+  ('Religião',  'vida',    'manutencao', 6,  'pessoal'),
+  ('Lazer',     'vida',    'manutencao', 7,  'pessoal'),
+  ('Sistema',   'sistema', null,         99, 'pessoal');
 
 -- Parâmetros -----------------------------------------------------------------
 -- Pontos de partida propostos no projeto; ajustáveis nas revisões.
 insert into parametro (chave, valor, unidade, descricao) values
-  ('areas_em_foco_max',       2,   'áreas',   'Máximo de áreas em foco num ciclo'),
-  ('espacos_extras_dia',      2,   'itens',   'Espaços para tarefas no dia, além do destaque'),
-  ('margem_capacidade',       0.7, 'fração',  'Parte das horas livres da semana que pode ser planejada'),
-  ('foco_duracao_minima_min', 60,  'minutos', 'Duração mínima de uma sessão de foco');
+  ('areas_em_foco_max',       2,   'áreas',   'Máximo de áreas em foco num ciclo');

@@ -21,6 +21,8 @@ export type NomeDoIcone =
   | 'objetivo'
   | 'texto'
   | 'liga'
+  | 'trabalho'
+  | 'casa'
 
 const CAMINHOS: Partial<Record<NomeDoIcone, ReactNode>> = {
   hoje: (
@@ -151,6 +153,18 @@ const CAMINHOS: Partial<Record<NomeDoIcone, ReactNode>> = {
     <>
       <path d="M10 14a3.5 3.5 0 005 0l3.5-3.5a3.5 3.5 0 00-5-5L12.5 6.5" />
       <path d="M14 10a3.5 3.5 0 00-5 0L5.5 13.5a3.5 3.5 0 005 5l1-1" />
+    </>
+  ),
+  trabalho: (
+    <>
+      <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
+      <path d="M9 7.5V6a1.5 1.5 0 011.5-1.5h3A1.5 1.5 0 0115 6v1.5M3.5 12.5h17" />
+    </>
+  ),
+  casa: (
+    <>
+      <path d="M4 11l8-6.5 8 6.5" />
+      <path d="M6 9.5V19.5h12V9.5M10 19.5v-5h4v5" />
     </>
   ),
   mais: (

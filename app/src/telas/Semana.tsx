@@ -10,13 +10,15 @@ import { porPrioridade, type Prioridade } from '../lib/prioridade'
 import { CAMPOS_DA_TAREFA, colunaDa, type Coluna, type Tarefa } from '../lib/tarefas'
 import { ChipDePrioridade, EscolherPrioridade } from '../componentes/Prioridade'
 import { Icone } from '../componentes/Icones'
+import { SwitchDeContexto } from '../componentes/SwitchDeContexto'
+import { CONTEXTOS, LIMITE_DO_FAZENDO, NOME_DO_CONTEXTO, emGrupos, useContexto, type Contexto } from '../lib/contexto'
 
 export type CicloDaSemana = {
   id: number
   nome: string
   unica_coisa: string | null
 }
-type AreaCurta = { id: number; nome: string }
+type AreaCurta = { id: number; nome: string; contexto: Contexto }
 type Objetivo = ObjetivoDoCiclo
 type ProjetoCurto = { id: number; nome: string; area_id: number; objetivo_id: number | null; cliente: string | null }
 type SemanaLinha = { intencao: string | null; revisao: string | null }
@@ -116,6 +118,7 @@ function PlanoDaSprint({
         ir={ir}
         pedido={pedido}
         aoCarregarSemana={setDaSemana}
+        comSwitch
       />
     </div>
   )
@@ -176,6 +179,7 @@ export function QuadroDaSemana({
   avisoDaEntrada = true,
   aoCarregarSemana,
   aoMudar,
+  comSwitch = false,
 }: {
   inicio: string
   fim: string
@@ -187,7 +191,10 @@ export function QuadroDaSemana({
   avisoDaEntrada?: boolean
   aoCarregarSemana?: (tarefas: Tarefa[]) => void
   aoMudar?: () => void
+  // No Plano o switch fica no quadro; em Projetos e Tarefas, no título da tela.
+  comSwitch?: boolean
 }) {
+  const contexto = useContexto()
   const projetos = useConsulta<ProjetoCurto[]>(
     () =>
       supabase.from('projeto').select('id, nome, area_id, objetivo_id, cliente').eq('estado', 'ativo').order('nome'),
@@ -218,9 +225,10 @@ export function QuadroDaSemana({
     () => supabase.from('tarefa').select('id').eq('estado', 'entrada'),
     [versao],
   )
-  // Fazendo não trava: acima do limite combinado a coluna fica em vermelho.
-  const limiteDoFazendo = useConsulta<{ valor: number } | null>(() =>
-    supabase.from('parametro').select('valor').eq('chave', 'fazendo_max').maybeSingle(),
+  // Fazendo não trava: acima do limite do contexto a coluna fica em vermelho.
+  const limiteDoFazendo = useConsulta<{ valor: number } | null>(
+    () => supabase.from('parametro').select('valor').eq('chave', LIMITE_DO_FAZENDO[contexto]).maybeSingle(),
+    [contexto],
   )
   const [editando, setEditando] = useState<Tarefa | Omit<PedidoDeTarefa, 'n'> | null>(null)
   const [aba, setAba] = useState<Coluna>('afazer')
@@ -255,7 +263,8 @@ export function QuadroDaSemana({
     })
   }
 
-  const todas = [...(backlog.dados ?? []), ...(daSemana.dados ?? [])]
+  // Um contexto por vez: o outro fica no switch.
+  const todas = [...(backlog.dados ?? []), ...(daSemana.dados ?? [])].filter((t) => t.contexto === contexto)
   // Dentro da coluna: alta, média, sem prioridade, baixa; depois a ordem de criação.
   const porColuna = (c: Coluna) => todas.filter((t) => colunaDa(t, inicio, fim) === c).sort(porPrioridade)
   const limite = limiteDoFazendo.dados ? Number(limiteDoFazendo.dados.valor) : null
@@ -285,6 +294,7 @@ export function QuadroDaSemana({
 
   return (
     <div className="quadro-da-semana-inteiro">
+      {comSwitch && <SwitchDeContexto />}
       <div className="segmentos espacado so-celular" role="tablist" aria-label="Colunas do quadro">
         {COLUNAS.map((c) => (
           <button
@@ -346,7 +356,8 @@ export function QuadroDaSemana({
             {c.id === 'revisao' && porColuna(c.id).length === 0 && <p className="ajuda pequena">{c.ajuda}</p>}
             {c.id === 'fazendo' && sobrecarga && (
               <p className="aviso-de-sobrecarga" role="status">
-                Acima das {limite} combinadas. Pause uma (de volta para A fazer) ou termine antes de puxar outra.
+                Acima das {limite} combinadas no {NOME_DO_CONTEXTO[contexto].toLowerCase()}. Pause uma (de volta para A
+                fazer) ou termine antes de puxar outra.
               </p>
             )}
             {avisoDaEntrada && c.id === 'backlog' && (entrada.dados ?? []).length > 0 && (
@@ -390,7 +401,9 @@ export function QuadroDaSemana({
                 </li>
               ))}
             </ul>
-            {c.id !== 'feito' && <NovaNaColuna inicio={inicio} coluna={c.id} aoCriar={recarregar} aoErrar={setErro} />}
+            {c.id !== 'feito' && (
+              <NovaNaColuna inicio={inicio} coluna={c.id} contexto={contexto} aoCriar={recarregar} aoErrar={setErro} />
+            )}
           </section>
         ))}
       </div>
@@ -547,11 +560,13 @@ function FormDaSemana({ inicio, inicial }: { inicio: string; inicial: SemanaLinh
 function NovaNaColuna({
   inicio,
   coluna,
+  contexto,
   aoCriar,
   aoErrar,
 }: {
   inicio: string
   coluna: Coluna
+  contexto: Contexto
   aoCriar: () => void
   aoErrar: (erro: string | null) => void
 }) {
@@ -566,6 +581,7 @@ function NovaNaColuna({
       semana: coluna === 'backlog' ? null : inicio,
       em_andamento: coluna === 'fazendo',
       em_revisao: coluna === 'revisao',
+      contexto,
     })
     aoErrar(error ? textoDoErro(error, 'Não foi possível criar a tarefa.') : null)
     if (!error) setTitulo('')
@@ -616,8 +632,15 @@ export function FolhaDaTarefa({
   const [projetoId, setProjetoId] = useState<number | null>(tarefa?.projeto_id ?? projetoInicial)
   const [areaId, setAreaId] = useState<number | null>(tarefa?.area_id ?? null)
   const [prioridade, setPrioridade] = useState<Prioridade | null>(tarefa?.prioridade ?? null)
+  // Sem área, a tarefa diz em que quadro fica. Nova (ou vinda da entrada)
+  // começa no que está à vista.
+  const contextoAtual = useContexto()
+  const [contexto, setContexto] = useState<Contexto>(
+    tarefa && tarefa.estado !== 'entrada' ? tarefa.contexto : contextoAtual,
+  )
   const [erro, setErro] = useState<string | null>(null)
   const [excluindo, setExcluindo] = useState(false)
+  const contextoDaArea = (id: number) => areas.find((a) => a.id === id)?.contexto ?? 'pessoal'
   const nomeDoProjeto = (p: ProjetoCurto) => (p.cliente ? `${p.cliente} · ${p.nome}` : p.nome)
 
   async function salvar(e: FormEvent) {
@@ -636,6 +659,7 @@ export function FolhaDaTarefa({
       em_revisao: coluna === 'revisao',
       estado: coluna === 'feito' ? 'feita' : 'aberta',
       prioridade,
+      contexto,
     }
     const { error } = tarefa
       ? await supabase.from('tarefa').update(dados).eq('id', tarefa.id)
@@ -688,10 +712,14 @@ export function FolhaDaTarefa({
             onChange={(e) => setProjetoId(e.target.value ? Number(e.target.value) : null)}
           >
             <option value="">Sem projeto</option>
-            {projetos.map((p) => (
-              <option key={p.id} value={p.id}>
-                {nomeDoProjeto(p)}
-              </option>
+            {emGrupos(projetos, (p) => contextoDaArea(p.area_id), contextoAtual).map((g) => (
+              <optgroup key={g.contexto} label={g.nome}>
+                {g.itens.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {nomeDoProjeto(p)}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </label>
@@ -716,13 +744,36 @@ export function FolhaDaTarefa({
             Área
             <select value={areaId ?? ''} onChange={(e) => setAreaId(e.target.value ? Number(e.target.value) : null)}>
               <option value="">Sem área</option>
-              {areas.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.nome}
-                </option>
+              {emGrupos(areas, (a) => a.contexto, contextoAtual).map((g) => (
+                <optgroup key={g.contexto} label={g.nome}>
+                  {g.itens.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.nome}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </label>
+        )}
+        {objetivoId === null && projetoId === null && areaId === null && (
+          <div className="campo-com-rotulo">
+            <span className="rotulo">Quadro</span>
+            <div className="segmentos" role="radiogroup" aria-label="Quadro da tarefa sem área">
+              {CONTEXTOS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={contexto === c.id}
+                  className={contexto === c.id ? 'ativo' : undefined}
+                  onClick={() => setContexto(c.id)}
+                >
+                  {c.nome}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
         <label>
           Detalhe
