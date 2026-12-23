@@ -5020,3 +5020,320 @@ h3.titulo-bloco,
     justify-content: center;
   }
 }
+
+/* ══ Hábitos: objetivo, mínimo e não feito (23/12/2026) ══════════════════
+   ✓✓ objetivo cumprido (petróleo), ✓ mínimo (mostarda suave), ✕ não feito
+   (terracota fechado). Sem registro continua cinza-claro, para não confundir. */
+:root {
+  --h-feito: #1f5c6b;
+  --h-sobre-feito: #ffffff;
+  --h-minimo: #e2bd55;
+  --h-sobre-minimo: #4a3608;
+  --h-nao: #ad5f4e;
+  --h-sobre-nao: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --h-feito: #6db7c4;
+    --h-sobre-feito: #121416;
+    --h-minimo: #d8b45c;
+    --h-sobre-minimo: #2a1f05;
+    --h-nao: #d28a7a;
+    --h-sobre-nao: #121416;
+  }
+}
+
+.marcas i.feito {
+  background: var(--h-feito);
+  box-shadow: none;
+  opacity: 1;
+}
+
+.marcas i.minimo {
+  background: var(--h-minimo);
+  box-shadow: none;
+  opacity: 1;
+}
+
+.marcas i.nao {
+  background: var(--h-nao);
+  box-shadow: none;
+  opacity: 1;
+}
+
+/* A linha: nome à esquerda; a semana e os botões à direita quando cabe,
+   a semana embaixo do nome quando não cabe (celular, coluna estreita). */
+.grupos {
+  container-type: inline-size;
+}
+
+.linha.linha-de-habito {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'rotulo botoes'
+    'semana botoes';
+  column-gap: 12px;
+  row-gap: 6px;
+  align-items: center;
+}
+
+.linha-de-habito > .rotulo {
+  grid-area: rotulo;
+}
+
+.linha-de-habito > .na-semana {
+  grid-area: semana;
+}
+
+.linha-de-habito > .botoes-habito,
+.linha-de-habito > .celula {
+  grid-area: botoes;
+}
+
+@container (min-width: 560px) {
+  /* Colunas fixas para as semanas ficarem alinhadas de uma linha à outra. */
+  .linha.linha-de-habito {
+    grid-template-columns: minmax(0, 1fr) auto 118px;
+    grid-template-areas: 'rotulo semana botoes';
+    column-gap: 16px;
+  }
+
+  .linha-de-habito > .na-semana {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+  }
+}
+
+.linha-de-habito .marcas {
+  gap: 4px;
+}
+
+.linha-de-habito .marcas i {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.linha-de-habito .marcas i.atual {
+  outline: 1.5px solid var(--suave);
+  outline-offset: 1.5px;
+}
+
+.linha-de-habito > .botoes-habito,
+.linha-de-habito > .celula {
+  justify-self: end;
+}
+
+/* Os três botões, sem círculo: o marcado ganha o fundo da cor do estado. */
+.botoes-habito {
+  align-items: center;
+  gap: 2px;
+}
+
+.botoes-habito .celula.estado {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--mudo);
+}
+
+.botoes-habito .celula.estado:not(:disabled):hover {
+  background: var(--controle);
+}
+
+.botoes-habito .celula.estado-feito {
+  color: var(--suave);
+}
+
+.botoes-habito .celula.estado-feito.marcado,
+.botoes-habito .celula.estado-feito.marcado:hover {
+  background: var(--h-feito);
+  color: var(--h-sobre-feito);
+}
+
+.botoes-habito .celula.estado-minimo.marcado,
+.botoes-habito .celula.estado-minimo.marcado:hover {
+  background: var(--h-minimo);
+  color: var(--h-sobre-minimo);
+}
+
+.botoes-habito .celula.estado-nao.marcado,
+.botoes-habito .celula.estado-nao.marcado:hover {
+  background: var(--h-nao);
+  color: var(--h-sobre-nao);
+}
+
+.botoes-habito .dia-dispensado {
+  margin-left: 4px;
+  color: var(--suave);
+  font-size: 0.75rem;
+}
+
+.celula.campo-numero.feito {
+  background: var(--h-feito);
+  color: var(--h-sobre-feito);
+}
+
+.celula.campo-numero.minimo {
+  background: var(--h-minimo);
+  color: var(--h-sobre-minimo);
+}
+
+/* Ícone e cor da área */
+.sinal-da-area {
+  display: inline-flex;
+  margin-right: 6px;
+  vertical-align: -0.15em;
+}
+
+.selo-da-area {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 12px;
+}
+
+.selo-da-area .ponto-da-area {
+  margin: 0;
+}
+
+/* Folha com selo, ação ao lado do título e a cor da área nos controles */
+.folha header {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.folha header .titulo-da-folha {
+  flex: 1;
+  min-width: 0;
+}
+
+.folha header .lado-da-folha button {
+  width: auto;
+  height: auto;
+  white-space: nowrap;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  border-radius: 8px;
+}
+
+.folha header .lado-da-folha button:not(.ativo) {
+  background: transparent;
+}
+
+.folha.com-cor {
+  --destaque: var(--cor-da-folha);
+  --destaque-leve: color-mix(in srgb, var(--cor-da-folha) 16%, var(--cartao));
+  --texto-destaque-leve: var(--cor-da-folha);
+  border-top: 4px solid var(--cor-da-folha);
+}
+
+.folha.com-cor input:focus,
+.folha.com-cor select:focus,
+.folha.com-cor textarea:focus {
+  border-color: var(--cor-da-folha);
+}
+
+@media (max-width: 520px) {
+  .folha header .lado-da-folha {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .folha header .lado-da-folha .segmentos button {
+    flex: 1;
+  }
+}
+
+/* Cadastro do hábito: o formato, discreto, ao lado do rótulo do objetivo */
+.campo-com-formato {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rotulo-com-formato {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--suave);
+  font-size: 0.9rem;
+}
+
+.folha .formato-discreto {
+  width: auto;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--mudo);
+  font-size: 0.78rem;
+}
+
+.folha .formato-discreto.fixo {
+  cursor: help;
+}
+
+.numeros-do-habito {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr);
+  gap: 6px;
+}
+
+/* Página da área: ícone, cor e contexto */
+.botao-do-selo {
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.escolha-de-icone,
+.escolha-de-cor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.escolha-de-icone button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--linha);
+  border-radius: 12px;
+  background: var(--cartao);
+  color: var(--suave);
+}
+
+.escolha-de-icone button.ativo {
+  border-color: var(--cor-da-folha, var(--destaque));
+  background: color-mix(in srgb, var(--cor-da-folha, var(--destaque)) 14%, var(--cartao));
+  color: var(--cor-da-folha, var(--destaque));
+}
+
+.escolha-de-cor button {
+  width: 34px;
+  height: 34px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3px var(--cartao);
+}
+
+.escolha-de-cor button.ativo {
+  border-color: var(--texto);
+}
+
+.folha.com-cor :focus-visible,
+.folha.com-cor input:focus,
+.folha.com-cor select:focus {
+  outline-color: var(--cor-da-folha);
+}

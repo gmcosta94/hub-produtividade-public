@@ -1,6 +1,9 @@
 import { useState, type CSSProperties } from 'react'
 import { supabase } from '../lib/supabase'
-import { corDaArea } from '../lib/areas'
+import { CORES_DE_AREA, ICONES_DE_AREA, carregarVisualDasAreas, corDaArea, iconeDaArea } from '../lib/areas'
+import { SeloDaArea, SinalDaArea } from '../componentes/SinalDaArea'
+import { Folha } from '../componentes/Folha'
+import { Icone } from '../componentes/Icones'
 import { Estrategias } from '../componentes/Estrategias'
 import { duracao } from '../lib/formato'
 import { NOME_DO_MODO, textoDoErro, useAreas, useConsulta, type Ir, type Modo } from '../lib/dados'
@@ -66,7 +69,7 @@ export function Areas({ areaId, ir }: { areaId?: number; ir: Ir }) {
           <li key={a.id}>
             <button type="button" className="item" onClick={() => ir({ tela: 'areas', id: a.id })}>
               <span>
-                <i className="ponto-da-area" style={{ background: corDaArea(a.nome) }} />
+                <SinalDaArea nome={a.nome} tamanho={16} />
                 {a.nome}
                 <small className={a.modo === 'foco' ? 'chip' : 'chip neutro'}>{NOME_DO_MODO[a.modo]}</small>
               </span>
@@ -141,6 +144,7 @@ function PaginaDaArea({ area, ir, aoMudar }: { area: Painel; ir: Ir; aoMudar: ()
   // Muda quando um hábito é criado aqui, para a lista embutida reler o banco.
   const [versaoDosHabitos, setVersaoDosHabitos] = useState(0)
   const cor = corDaArea(area.nome)
+  const [visual, setVisual] = useState(false)
 
   async function mudar(mudanca: Record<string, unknown>) {
     const { error } = await supabase.from('area').update(mudanca).eq('id', area.id)
@@ -160,7 +164,15 @@ function PaginaDaArea({ area, ir, aoMudar }: { area: Painel; ir: Ir; aoMudar: ()
 
       <header className="topo-da-area">
         <div className="nome-da-area">
-          <i className="ponto-da-area" style={{ background: cor }} />
+          <button
+            type="button"
+            className="botao-do-selo"
+            aria-label="Mudar o ícone e a cor da área"
+            title="Mudar o ícone e a cor"
+            onClick={() => setVisual(true)}
+          >
+            <SeloDaArea nome={area.nome} tamanho={40} />
+          </button>
           <h1 className="titulo-tela">{area.nome}</h1>
         </div>
         <div className="segmentos modo-da-area" role="radiogroup" aria-label="Modo da área">
@@ -393,6 +405,17 @@ function PaginaDaArea({ area, ir, aoMudar }: { area: Painel; ir: Ir; aoMudar: ()
           }}
         />
       )}
+      {visual && (
+        <FolhaDoVisual
+          areaId={area.id}
+          nome={area.nome}
+          aoFechar={() => setVisual(false)}
+          aoSalvar={() => {
+            setVisual(false)
+            void carregarVisualDasAreas()
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -466,5 +489,96 @@ function VisaoDaArea({ texto, aoSalvar }: { texto: string | null; aoSalvar: (t: 
       </header>
       <Texto fonte={texto} />
     </section>
+  )
+}
+
+// Ícone e cor da área: aparecem nos hábitos, no quadro, nas folhas e no menu das áreas.
+function FolhaDoVisual({
+  areaId,
+  nome,
+  aoFechar,
+  aoSalvar,
+}: {
+  areaId: number
+  nome: string
+  aoFechar: () => void
+  aoSalvar: () => void
+}) {
+  const [icone, setIcone] = useState(iconeDaArea(nome))
+  const [cor, setCor] = useState(corDaArea(nome))
+  const [erro, setErro] = useState<string | null>(null)
+
+  async function salvar() {
+    const { error } = await supabase.from('area').update({ icone, cor }).eq('id', areaId)
+    if (error) return setErro(textoDoErro(error, 'Não foi possível salvar.'))
+    aoSalvar()
+  }
+
+  return (
+    <Folha
+      titulo={nome}
+      subtitulo="Ícone e cor da área"
+      selo={
+        <span
+          className="selo-da-area"
+          style={{ color: cor, width: 40, height: 40, background: `color-mix(in srgb, ${cor} 14%, transparent)` }}
+          aria-hidden="true"
+        >
+          {icone && <Icone nome={icone} tamanho={22} />}
+        </span>
+      }
+      cor={cor}
+      aoFechar={aoFechar}
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          void salvar()
+        }}
+      >
+        <div className="escolha-de-icone" role="radiogroup" aria-label="Ícone">
+          {ICONES_DE_AREA.map((i) => (
+            <button
+              key={i}
+              type="button"
+              role="radio"
+              aria-checked={icone === i}
+              aria-label={i}
+              className={icone === i ? 'ativo' : undefined}
+              onClick={() => setIcone(i)}
+            >
+              <Icone nome={i} tamanho={22} />
+            </button>
+          ))}
+        </div>
+        <div className="escolha-de-cor" role="radiogroup" aria-label="Cor">
+          {CORES_DE_AREA.map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="radio"
+              aria-checked={cor === c}
+              aria-label={c}
+              className={cor === c ? 'ativo' : undefined}
+              style={{ background: c }}
+              onClick={() => setCor(c)}
+            />
+          ))}
+        </div>
+        {erro && (
+          <p className="erro" role="alert">
+            {erro}
+          </p>
+        )}
+        <div className="acoes">
+          <button type="button" onClick={aoFechar}>
+            Cancelar
+          </button>
+          <button type="submit" className="principal">
+            Salvar
+          </button>
+        </div>
+      </form>
+    </Folha>
   )
 }

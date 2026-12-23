@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { Folha } from '../componentes/Folha'
 import { lerNumero, numero } from '../lib/formato'
 import { textoDoErro, useAreas, useConsulta, type Area } from '../lib/dados'
 import { TituloDoBloco } from '../componentes/Titulos'
+import { SeloDaArea } from '../componentes/SinalDaArea'
+import { corDaArea } from '../lib/areas'
 
 type Tipo = 'sim_nao' | 'quantidade'
 type Comparacao = 'pelo_menos' | 'no_maximo'
@@ -29,6 +31,7 @@ export type HabitoDoCadastro = {
   comparacao: Comparacao | null
   meta_valor: number | null
   meta_dias: number | null
+  objetivo: string | null
   versao_minima: string | null
   prioridade: Prioridade
   ativo: boolean
@@ -42,7 +45,9 @@ export function CadastroDeHabitos({ aoMudar, sempreAberto = false }: { aoMudar: 
   const habitos = useConsulta<HabitoDoCadastro[]>(() =>
     supabase
       .from('habito')
-      .select('id, nome, area_id, tipo, unidade, comparacao, meta_valor, meta_dias, versao_minima, prioridade, ativo')
+      .select(
+        'id, nome, area_id, tipo, unidade, comparacao, meta_valor, meta_dias, objetivo, versao_minima, prioridade, ativo',
+      )
       .order('ordem')
       .order('id'),
   )
@@ -167,7 +172,9 @@ export function FolhaDoCadastro({
   )
   const [limite, setLimite] = useState(habito?.meta_valor != null ? numero.format(habito.meta_valor) : '')
   const [metaDias, setMetaDias] = useState<number | null>(habito?.meta_dias ?? null)
+  const [objetivo, setObjetivo] = useState(habito?.objetivo ?? '')
   const [minima, setMinima] = useState(habito?.versao_minima ?? '')
+  const idDoObjetivo = useId()
   const [prioridade, setPrioridade] = useState<Prioridade>(habito?.prioridade ?? 'livre')
   const [erro, setErro] = useState<string | null>(null)
   // O formato só muda enquanto o hábito não tem registros (o banco também confere).
@@ -217,6 +224,7 @@ export function FolhaDoCadastro({
       area_id: areaId,
       ...numeros,
       meta_dias: metaDias,
+      objetivo: objetivo.trim() || null,
       versao_minima: minima.trim() || null,
       prioridade,
     }
@@ -236,12 +244,38 @@ export function FolhaDoCadastro({
     aoSalvar()
   }
 
+  // A folha ganha o ícone e a cor da área escolhida.
+  const nomeDaArea = areas.find((a) => a.id === areaId)?.nome
+  const camada = (
+    <div className="segmentos camada-do-habito" role="radiogroup" aria-label="Camada">
+      {PESOS.map((p) => (
+        <button
+          key={p.id}
+          type="button"
+          role="radio"
+          aria-checked={prioridade === p.id}
+          className={prioridade === p.id ? 'ativo' : undefined}
+          title={p.ajuda}
+          onClick={() => setPrioridade(p.id)}
+        >
+          {p.nome}
+        </button>
+      ))}
+    </div>
+  )
+
   return (
-    <Folha titulo={habito ? 'Editar hábito' : 'Novo hábito'} aoFechar={aoFechar}>
-      <form onSubmit={salvar}>
+    <Folha
+      titulo={habito ? 'Editar hábito' : 'Novo hábito'}
+      selo={nomeDaArea ? <SeloDaArea nome={nomeDaArea} /> : undefined}
+      cor={nomeDaArea ? corDaArea(nomeDaArea) : undefined}
+      lado={camada}
+      aoFechar={aoFechar}
+    >
+      <form onSubmit={salvar} className="form-do-habito">
         <label>
           Nome
-          <input value={nome} onChange={(e) => setNome(e.target.value)} />
+          <input value={nome} onChange={(e) => setNome(e.target.value)} autoFocus={!habito} />
         </label>
         <label>
           Área
@@ -254,91 +288,79 @@ export function FolhaDoCadastro({
             ))}
           </select>
         </label>
-        <div className="segmentos" role="radiogroup" aria-label="Peso no ciclo">
-          {PESOS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              role="radio"
-              aria-checked={prioridade === p.id}
-              className={prioridade === p.id ? 'ativo' : undefined}
-              onClick={() => setPrioridade(p.id)}
-            >
-              {p.nome}
-            </button>
-          ))}
-        </div>
-        <p className="ajuda">{PESOS.find((p) => p.id === prioridade)?.ajuda}</p>
-        {formatoLivre ? (
-          <div className="segmentos" role="radiogroup" aria-label="Formato">
-            {(
-              [
-                ['sim_nao', 'Sim ou não'],
-                ['quantidade', 'Quantidade por dia'],
-              ] as const
-            ).map(([id, rotulo]) => (
-              <button
-                key={id}
-                type="button"
-                role="radio"
-                aria-checked={tipo === id}
-                className={tipo === id ? 'ativo' : undefined}
-                onClick={() => setTipo(id)}
+        <div className="campo-com-formato">
+          <div className="rotulo-com-formato">
+            <label htmlFor={idDoObjetivo}>Objetivo</label>
+            {formatoLivre ? (
+              <select
+                className="formato-discreto"
+                aria-label="Formato do registro"
+                value={tipo}
+                onChange={(e) => setTipo(e.target.value as Tipo)}
               >
-                {rotulo}
-              </button>
-            ))}
+                <option value="sim_nao">sim ou não</option>
+                <option value="quantidade">quantidade</option>
+              </select>
+            ) : (
+              registros.carregou && (
+                <small
+                  className="formato-discreto fixo"
+                  title="O hábito já tem registros, então o formato não muda mais. Para trocar, guarde este e crie outro."
+                >
+                  {tipo === 'sim_nao' ? 'sim ou não' : 'quantidade'}
+                </small>
+              )
+            )}
           </div>
-        ) : (
-          registros.carregou && (
-            <p className="ajuda">
-              Formato: {tipo === 'sim_nao' ? 'sim ou não' : 'quantidade por dia'}. Ele já tem registros, então o formato
-              não muda mais. Para trocar, desative este e crie outro.
-            </p>
-          )
-        )}
-        {tipo === 'quantidade' && (
-          <>
-            <label>
-              Unidade
+          <input
+            id={idDoObjetivo}
+            value={objetivo}
+            onChange={(e) => setObjetivo(e.target.value)}
+            placeholder="O que conta como cumprido"
+          />
+          {tipo === 'quantidade' && (
+            <div className="numeros-do-habito">
               <input
+                aria-label="Unidade"
                 value={unidade}
                 onChange={(e) => setUnidade(e.target.value)}
-                placeholder="min, refeições, blocos"
+                placeholder="unidade: min, blocos"
               />
-            </label>
-            <div className="lado-a-lado">
-              <label>
-                Limite do dia
-                <select value={comparacao} onChange={(e) => setComparacao(e.target.value as Comparacao | '')}>
-                  <option value="">Sem limite: só registrar</option>
-                  <option value="no_maximo">No máximo</option>
-                  <option value="pelo_menos">Pelo menos</option>
-                </select>
-              </label>
+              <select
+                aria-label="Limite do dia"
+                value={comparacao}
+                onChange={(e) => setComparacao(e.target.value as Comparacao | '')}
+              >
+                <option value="">só registrar</option>
+                <option value="pelo_menos">pelo menos</option>
+                <option value="no_maximo">no máximo</option>
+              </select>
               {comparacao && (
-                <label>
-                  Quanto
-                  <input inputMode="decimal" value={limite} onChange={(e) => setLimite(e.target.value)} />
-                </label>
+                <input
+                  aria-label="Quanto"
+                  inputMode="decimal"
+                  value={limite}
+                  onChange={(e) => setLimite(e.target.value)}
+                  placeholder="quanto"
+                />
               )}
             </div>
-          </>
-        )}
+          )}
+        </div>
         <label>
-          Meta por semana
+          Mínimo aceitável
+          <input value={minima} onChange={(e) => setMinima(e.target.value)} placeholder="O que vale num dia ruim" />
+        </label>
+        <label>
+          Frequência desejada
           <select value={metaDias ?? ''} onChange={(e) => setMetaDias(e.target.value ? Number(e.target.value) : null)}>
             <option value="">Sem meta: só acompanhar</option>
             {[1, 2, 3, 4, 5, 6, 7].map((n) => (
               <option key={n} value={n}>
-                {n} {n === 1 ? 'dia' : 'dias'} por semana
+                {n === 7 ? 'Todo dia' : `${n} ${n === 1 ? 'dia' : 'dias'} por semana`}
               </option>
             ))}
           </select>
-        </label>
-        <label>
-          Versão mínima: o que vale num dia ruim
-          <input value={minima} onChange={(e) => setMinima(e.target.value)} />
         </label>
         {erro && <p className="erro">{erro}</p>}
         {habito && (

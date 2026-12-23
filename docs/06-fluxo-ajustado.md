@@ -294,6 +294,29 @@ ser informação demais.
 - A conferência do ciclo conta os projetos profissionais e os pessoais.
 - O campo de cliente do projeto só aparece em área profissional.
 
+## Hábitos: objetivo e mínimo; ícone e cor das áreas (23/12/2026)
+
+Migração `20261223000022_habito_objetivo_e_visual_das_areas.sql`.
+
+- **Objetivo e mínimo escritos**: `habito.objetivo` (o que conta como
+  cumprido) e `habito.versao_minima`, agora chamado "mínimo aceitável" na tela.
+  O cadastro segue a ordem nome, área, objetivo, mínimo e frequência. A camada
+  (em construção ou rotina) fica no alto da folha, ao lado do título; o formato
+  (sim ou não, o padrão, ou quantidade) é um seletor discreto ao lado do rótulo
+  do objetivo.
+- **Três registros no sim ou não**: ✓✓ objetivo cumprido (`feito`), ✓ mínimo
+  (`minimo`) e ✕ não feito (`nao`), sem círculos; o marcado ganha o fundo da
+  cor do estado. O mínimo conta para a semana, como já contava. Segurar um
+  botão abre a folha do dia (dispensar, observação).
+- **Cores dos estados**: petróleo para o objetivo, mostarda suave para o
+  mínimo, terracota fechado para o não feito; sem registro continua cinza-claro.
+  As caixinhas da semana ficaram maiores e, quando a linha tem espaço, vão para
+  logo antes dos botões (container query em `.grupos`).
+- **Ícone e cor da área**: `area.icone` e `area.cor`, editáveis tocando no selo
+  da página da área. O app guarda os dois em `app/src/lib/areas.ts`
+  (`corDaArea`, `iconeDaArea`, carregados pelo App). As folhas de hábito ganham o
+  selo e a cor da área escolhida (`Folha` aceita `selo`, `lado` e `cor`).
+
 ## Próximas fases
 
 2. ~~Plano semanal com quadro~~ (feito em 20/11/2026, ver abaixo). A

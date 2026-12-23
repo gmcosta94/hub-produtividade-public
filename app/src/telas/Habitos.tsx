@@ -5,6 +5,8 @@ import { FiltroDeAreas } from '../componentes/FiltroDeAreas'
 import { useAreas } from '../lib/dados'
 import { FolhaDoHistorico, HistoricoDosHabitos } from './HistoricoDosHabitos'
 import { corDaArea } from '../lib/areas'
+import { SeloDaArea, SinalDaArea } from '../componentes/SinalDaArea'
+import { Icone } from '../componentes/Icones'
 import { Folha } from '../componentes/Folha'
 import { lerNumero, numero } from '../lib/formato'
 import {
@@ -32,9 +34,16 @@ const GRUPO_DO_PESO: Record<Prioridade, string> = {
   livre: 'Rotina',
 }
 const DESCRICAO_DO_PESO: Record<Prioridade, string> = {
-  essencial: 'O que você está adotando agora: meta na semana, versão mínima e atenção.',
+  essencial: 'O que você está adotando agora: meta na semana, objetivo, mínimo e atenção.',
   livre: 'O que já faz parte da vida. A meta fica à vista, sem cobrança.',
 }
+
+// Os três registros do sim ou não, na linha do hábito.
+const BOTOES: { estado: Estado; nome: string; icone: 'check-duplo' | 'check' | 'x' }[] = [
+  { estado: 'feito', nome: 'objetivo cumprido', icone: 'check-duplo' },
+  { estado: 'minimo', nome: 'fiz o mínimo', icone: 'check' },
+  { estado: 'nao', nome: 'não feito', icone: 'x' },
+]
 
 // O filtro de área e o modo (dia ou histórico) ficam lembrados neste aparelho.
 function lembrado(chave: string): string | null {
@@ -61,6 +70,7 @@ export type Habito = {
   comparacao: 'pelo_menos' | 'no_maximo' | null
   meta_valor: number | null
   meta_dias: number | null
+  objetivo: string | null
   versao_minima: string | null
   dias_da_semana: number[] | null
   prioridade: Prioridade
@@ -107,8 +117,8 @@ function resumoDaSemana(h: Habito, s: Semana | undefined): string {
 function textoDoEstado(h: Habito, r: Registro | undefined): string {
   if (!r) return 'sem registro'
   if (r.estado === 'dispensado') return 'dispensado'
-  if (r.estado === 'nao') return 'não fiz'
-  const base = r.estado === 'minimo' ? 'versão mínima' : 'feito'
+  if (r.estado === 'nao') return 'não feito'
+  const base = r.estado === 'minimo' ? 'mínimo' : 'objetivo cumprido'
   return r.valor !== null ? `${numero.format(r.valor)} ${h.unidade ?? ''}, ${base}` : base
 }
 
@@ -214,7 +224,7 @@ export function Habitos({
       supabase
         .from('habito')
         .select(
-          'id, nome, tipo, unidade, comparacao, meta_valor, meta_dias, versao_minima, dias_da_semana, prioridade, ordem, ativo, area:area_id (id, nome, ordem)',
+          'id, nome, tipo, unidade, comparacao, meta_valor, meta_dias, objetivo, versao_minima, dias_da_semana, prioridade, ordem, ativo, area:area_id (id, nome, ordem)',
         )
         .order('ordem')
         .order('id'),
@@ -292,16 +302,15 @@ export function Habitos({
     carregarSemana(semana)
   }
 
-  // Sim ou não: o ✓ marca feito (ou mínimo, num dia mínimo) e o ✕ marca "não fiz".
+  // Sim ou não: ✓✓ marca o objetivo cumprido, ✓ o mínimo e ✕ o não feito.
   // Tocar de novo no que já está marcado limpa o dia.
   // Quantidade sempre abre a folha, porque precisa do número.
-  function tocar(h: Habito, dia: Dia, r: Registro | undefined, botao: 'sim' | 'nao' = 'sim') {
+  function tocar(h: Habito, dia: Dia, r: Registro | undefined, botao: Estado = 'feito') {
     if (h.tipo === 'quantidade') {
       setEditando({ tipo: 'habito', habito: h, dia })
       return
     }
-    const jaMarcado = botao === 'sim' ? r?.estado === 'feito' || r?.estado === 'minimo' : r?.estado === 'nao'
-    const novo: Estado | null = jaMarcado ? null : botao === 'sim' ? 'feito' : 'nao'
+    const novo: Estado | null = r?.estado === botao ? null : botao
     // Resposta imediata na tela; o banco confirma em seguida.
     setRegistros((atuais) => {
       const outros = atuais.filter((x) => !(x.habito_id === h.id && x.data === dia))
@@ -512,7 +521,8 @@ export function Habitos({
               >
                 {g.habitos.length === 0 && g.metricas.length === 0 && (
                   <p className="vazio-da-camada">
-                    Nenhum hábito em construção. Quando quiser adotar um, cadastre abaixo com meta e versão mínima.
+                    Nenhum hábito em construção. Quando quiser adotar um, cadastre abaixo com objetivo, mínimo e
+                    frequência.
                   </p>
                 )}
                 {g.habitos.map((h) => {
@@ -520,7 +530,7 @@ export function Habitos({
                   const r = registros.find((x) => x.habito_id === h.id && x.data === dia)
                   const foraDoDia = h.dias_da_semana !== null && !h.dias_da_semana.includes(indiceDoDia)
                   return (
-                    <div key={h.id} className="linha">
+                    <div key={h.id} className="linha linha-de-habito">
                       <div className="rotulo">
                         <span className="nome">
                           {
@@ -530,9 +540,7 @@ export function Habitos({
                               aria-label={`Editar ${h.nome}`}
                               onClick={() => setCadastro(paraCadastro(h))}
                             >
-                              {agruparPor === 'peso' && areaId === undefined && (
-                                <i className="ponto-da-area" style={{ background: corDaArea(h.area.nome) }} />
-                              )}
+                              {agruparPor === 'peso' && areaId === undefined && <SinalDaArea nome={h.area.nome} />}
                               {h.nome}
                             </button>
                           }
@@ -540,25 +548,6 @@ export function Habitos({
                             <small className="chip">em construção</small>
                           )}
                           {limite && <small>{limite}</small>}
-                        </span>
-                        <span className="na-semana">
-                          <span className="marcas" aria-hidden="true">
-                            {dias.map((d) => (
-                              <i
-                                key={d}
-                                className={classes(
-                                  classeDaCelula(registros.find((x) => x.habito_id === h.id && x.data === d)),
-                                  d === dia && 'atual',
-                                )}
-                              />
-                            ))}
-                          </span>
-                          <span className="resumo">
-                            {resumoDaSemana(
-                              h,
-                              semanas.find((s) => s.habito_id === h.id),
-                            )}
-                          </span>
                         </span>
                         {h.meta_dias !== null && (
                           <MetaDaSemana semana={semanas.find((s) => s.habito_id === h.id)} meta={h.meta_dias} />
@@ -572,33 +561,43 @@ export function Habitos({
                           </span>
                         )}
                       </div>
+                      <span className="na-semana">
+                        <span className="marcas" aria-hidden="true">
+                          {dias.map((d) => (
+                            <i
+                              key={d}
+                              className={classes(
+                                classeDaCelula(registros.find((x) => x.habito_id === h.id && x.data === d)),
+                                d === dia && 'atual',
+                              )}
+                            />
+                          ))}
+                        </span>
+                        <span className="resumo">
+                          {resumoDaSemana(
+                            h,
+                            semanas.find((s) => s.habito_id === h.id),
+                          )}
+                        </span>
+                      </span>
                       {h.tipo === 'sim_nao' ? (
                         <div className="botoes-habito">
-                          <Celula
-                            rotulo={`${h.nome}, ${porExtenso(dia)}: marcar feito (agora: ${textoDoEstado(h, r)})`}
-                            desligada={foraDoDia}
-                            classe={
-                              classes(
-                                'pequena',
-                                r?.estado === 'feito' && 'feito',
-                                r?.estado === 'minimo' && 'minimo',
-                                r?.estado === 'dispensado' && 'dispensado',
-                              ) ?? ''
-                            }
-                            aoTocar={() => tocar(h, dia, r, 'sim')}
-                            aoSegurar={() => setEditando({ tipo: 'habito', habito: h, dia })}
-                          >
-                            {r?.estado === 'minimo' ? 'mín' : r?.estado === 'dispensado' ? '–' : '✓'}
-                          </Celula>
-                          <Celula
-                            rotulo={`${h.nome}, ${porExtenso(dia)}: marcar não fiz`}
-                            desligada={foraDoDia}
-                            classe={classes('pequena', r?.estado === 'nao' && 'nao') ?? ''}
-                            aoTocar={() => tocar(h, dia, r, 'nao')}
-                            aoSegurar={() => setEditando({ tipo: 'habito', habito: h, dia })}
-                          >
-                            ✕
-                          </Celula>
+                          {BOTOES.map((b) => (
+                            <Celula
+                              key={b.estado}
+                              rotulo={`${h.nome}, ${porExtenso(dia)}: marcar ${b.nome} (agora: ${textoDoEstado(h, r)})`}
+                              dica={b.estado === 'feito' ? h.objetivo : b.estado === 'minimo' ? h.versao_minima : null}
+                              desligada={foraDoDia}
+                              classe={
+                                classes('estado', `estado-${b.estado}`, r?.estado === b.estado && 'marcado') ?? ''
+                              }
+                              aoTocar={() => tocar(h, dia, r, b.estado)}
+                              aoSegurar={() => setEditando({ tipo: 'habito', habito: h, dia })}
+                            >
+                              <Icone nome={b.icone} tamanho={b.estado === 'feito' ? 22 : 20} />
+                            </Celula>
+                          ))}
+                          {r?.estado === 'dispensado' && <small className="dia-dispensado">dispensado</small>}
                         </div>
                       ) : (
                         <Celula
@@ -622,7 +621,7 @@ export function Habitos({
                   const medida = medidas.find((x) => x.metrica_id === m.id && x.data === dia)
                   const abrir = () => setEditando({ tipo: 'metrica', metrica: m, dia })
                   return (
-                    <div key={`m${m.id}`} className="linha">
+                    <div key={`m${m.id}`} className="linha linha-de-habito">
                       <div className="rotulo">
                         <span className="nome">
                           {
@@ -637,20 +636,20 @@ export function Habitos({
                           }
                           <small>{m.unidade}</small>
                         </span>
-                        <span className="na-semana">
-                          <span className="marcas" aria-hidden="true">
-                            {dias.map((d) => (
-                              <i
-                                key={d}
-                                className={classes(
-                                  medidas.some((x) => x.metrica_id === m.id && x.data === d) && 'feito',
-                                  d === dia && 'atual',
-                                )}
-                              />
-                            ))}
-                          </span>
-                        </span>
                       </div>
+                      <span className="na-semana">
+                        <span className="marcas" aria-hidden="true">
+                          {dias.map((d) => (
+                            <i
+                              key={d}
+                              className={classes(
+                                medidas.some((x) => x.metrica_id === m.id && x.data === d) && 'feito',
+                                d === dia && 'atual',
+                              )}
+                            />
+                          ))}
+                        </span>
+                      </span>
                       <Celula
                         rotulo={`${m.nome}, ${porExtenso(dia)}: ${
                           medida ? `${numero.format(medida.valor)} ${m.unidade}` : 'sem registro'
@@ -675,13 +674,13 @@ export function Habitos({
         <summary>Como funciona</summary>
         <p>
           Duas camadas. <strong>Em construção</strong>: os poucos hábitos que você está adotando agora, com meta na
-          semana e versão mínima. <strong>Rotina</strong>: o que já faz parte da vida; a meta fica à vista, sem
+          semana, objetivo e mínimo. <strong>Rotina</strong>: o que já faz parte da vida; a meta fica à vista, sem
           cobrança, e dia sem toque não é falha.
         </p>
         <p>
-          ✓ marca feito e ✕ marca "não fiz"; tocar de novo limpa. Segure para versão mínima ou para dispensar o dia.
-          Quando um hábito em construção passa 4 semanas na meta, o hub sugere levá-lo para a rotina, abrindo a vaga
-          para o próximo.
+          ✓✓ marca o objetivo cumprido, ✓ o mínimo aceitável e ✕ o não feito; tocar de novo limpa. O mínimo conta para a
+          semana. Segure um botão para dispensar o dia ou escrever uma observação. Quando um hábito em construção passa
+          4 semanas na meta, o hub sugere levá-lo para a rotina, abrindo a vaga para o próximo.
         </p>
         <p>
           Toque no nome de um hábito para editar, guardar ou ver o histórico dele. O filtro de áreas aceita mais de uma.
@@ -829,6 +828,7 @@ function paraCadastro(h: Habito): HabitoDoCadastro {
     comparacao: h.comparacao,
     meta_valor: h.meta_valor,
     meta_dias: h.meta_dias,
+    objetivo: h.objetivo,
     versao_minima: h.versao_minima,
     prioridade: h.prioridade,
     ativo: h.ativo,
@@ -877,6 +877,7 @@ function CampoNumero({ valor, unidade, dispensado }: { valor: number | null; uni
 // Uma célula da grade. Toque curto e toque longo (ou clique direito) fazem coisas diferentes.
 function Celula({
   rotulo,
+  dica,
   desligada,
   classe,
   aoTocar,
@@ -884,6 +885,7 @@ function Celula({
   children,
 }: {
   rotulo: string
+  dica?: string | null
   desligada: boolean
   classe: string
   aoTocar: () => void
@@ -902,6 +904,7 @@ function Celula({
       type="button"
       className={`celula ${classe}`}
       aria-label={rotulo}
+      title={dica ?? undefined}
       disabled={desligada}
       onPointerDown={() => {
         segurou.current = false
@@ -966,7 +969,13 @@ function FolhaDoHabito({
   }
 
   return (
-    <Folha titulo={habito.nome} subtitulo={porExtenso(dia)} aoFechar={aoFechar}>
+    <Folha
+      titulo={habito.nome}
+      subtitulo={porExtenso(dia)}
+      selo={<SeloDaArea nome={habito.area.nome} />}
+      cor={corDaArea(habito.area.nome)}
+      aoFechar={aoFechar}
+    >
       <form onSubmit={salvar}>
         <div className="segmentos" role="radiogroup" aria-label="Como foi">
           {(habito.tipo === 'sim_nao'
@@ -981,15 +990,16 @@ function FolhaDoHabito({
               className={estado === op ? 'ativo' : undefined}
               onClick={() => setEstado(op)}
             >
-              {op === 'feito' ? 'Feito' : op === 'minimo' ? 'Mínimo' : op === 'nao' ? 'Não fiz' : 'Dispensado'}
+              {op === 'feito' ? 'Objetivo' : op === 'minimo' ? 'Mínimo' : op === 'nao' ? 'Não feito' : 'Dispensado'}
             </button>
           ))}
         </div>
+        {estado === 'feito' && habito.objetivo && <p className="ajuda">Objetivo: {habito.objetivo}.</p>}
         {estado === 'minimo' && (
           <p className="ajuda">
             {habito.versao_minima
-              ? `Versão mínima: ${habito.versao_minima}. Conta para a semana.`
-              : 'A versão mínima conta para a semana.'}
+              ? `Mínimo aceitável: ${habito.versao_minima}. Conta para a semana.`
+              : 'O mínimo conta para a semana.'}
           </p>
         )}
         {estado === 'dispensado' && (

@@ -14,6 +14,7 @@ import { HistoricoDeFoco } from './telas/HistoricoDeFoco'
 import { Sistema } from './telas/Sistema'
 import { Folha } from './componentes/Folha'
 import { Icone } from './componentes/Icones'
+import { carregarVisualDasAreas, useVisualDasAreas } from './lib/areas'
 
 type Grupo = 'dia' | 'reflexao' | 'sistema'
 const TELAS: { id: Tela; nome: string; curto?: string; grupo: Grupo }[] = [
@@ -74,6 +75,11 @@ export default function App() {
   }, [])
 
   const userId = sessao?.user.id
+  // Ícone e cor das áreas: carregados ao entrar; as telas se redesenham quando chegam.
+  useVisualDasAreas()
+  useEffect(() => {
+    if (userId) void carregarVisualDasAreas()
+  }, [userId])
   useEffect(() => {
     if (!userId) return
     let cancelado = false
