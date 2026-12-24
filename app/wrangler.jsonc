@@ -5,7 +5,9 @@
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./dist",
-    // App de página única: qualquer endereço devolve o index.html.
-    "not_found_handling": "single-page-application"
+    // As telas vão no # do endereço, então só "/" é página. Arquivo que não existe
+    // responde 404: antes vinha o index.html no lugar, e o service worker podia
+    // guardá-lo como se fosse o código do app (tela branca no app instalado).
+    "not_found_handling": "none"
   }
 }

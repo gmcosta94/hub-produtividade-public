@@ -5337,3 +5337,21 @@ h3.titulo-bloco,
 .folha.com-cor select:focus {
   outline-color: var(--cor-da-folha);
 }
+
+/* Erro ao desenhar uma tela (componentes/ErroDoApp.tsx) */
+.erro-do-app {
+  max-width: 520px;
+  margin: 15vh auto 0;
+  padding: 0 20px;
+}
+.erro-do-app pre {
+  white-space: pre-wrap;
+  font-size: 13px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--fundo);
+}
+.erro-do-app .acoes {
+  display: flex;
+  gap: 8px;
+}

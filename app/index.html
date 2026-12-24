@@ -10,6 +10,28 @@
     <meta name="apple-mobile-web-app-title" content="Hub" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Hub de Produtividade</title>
+    <script>
+      // Rede de segurança do app instalado: se o código do app não abrir (um arquivo
+      // estragado no cache do service worker deixa a tela em branco), apaga o cache
+      // e recarrega, uma vez por sessão. Os dados vêm do banco; o login fica.
+      window.recuperarApp = function () {
+        if (sessionStorage.getItem('hub.recuperou')) return false
+        sessionStorage.setItem('hub.recuperou', '1')
+        var sw = navigator.serviceWorker
+        var limpar = Promise.all([
+          sw ? sw.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister() })) }) : 0,
+          window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k) })) }) : 0,
+        ])
+        limpar.catch(function () {}).then(function () { location.reload() })
+        return true
+      }
+      window.addEventListener('error', function () {
+        if (!window.appAbriu) window.recuperarApp()
+      })
+      setTimeout(function () {
+        if (!window.appAbriu) window.recuperarApp()
+      }, 12000)
+    </script>
   </head>
   <body>
     <div id="root"></div>
