@@ -97,8 +97,7 @@ body {
   background: var(--fundo);
   color: var(--texto);
   /* respeita o entalhe e a barra do iPhone quando instalado */
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
 main {
@@ -1939,7 +1938,8 @@ label.marcavel,
   z-index: 5;
   display: flex;
   justify-content: space-around;
-  padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
   background: color-mix(in srgb, var(--cartao) 92%, transparent);
   backdrop-filter: saturate(180%) blur(12px);
   -webkit-backdrop-filter: saturate(180%) blur(12px);
@@ -5354,4 +5354,442 @@ h3.titulo-bloco,
 .erro-do-app .acoes {
   display: flex;
   gap: 8px;
+}
+
+/* ══ Papel e petróleo (24/12/2026) ══════════════════════════════════════
+   Identidade aprovada em 24/12: neutros levemente quentes, uma cor de ação
+   (petróleo) em todas as telas, âmbar só para a única coisa, o trio dos hábitos
+   (petróleo, sálvia, grená) como linguagem de feito, mínimo e limite passado.
+   Cor de área é conteúdo: ícone, ponto e topo da página da área, nunca botão.
+   Títulos de tela em Bricolage Grotesque; o resto em Inter. Rótulos em letra
+   normal, sem caixa alta. Esta seção vem por último e manda sobre as anteriores. */
+:root {
+  --fundo: #f5f4f0;
+  --cartao: #ffffff;
+  --texto: #1d2226;
+  --suave: #636a72;
+  --linha: #e6e3dc;
+  --anel: #d6d2c8;
+  --controle: #eceae4;
+  --mudo: #8a9099;
+  --grupo-dia: #1f5c6b;
+  --grupo-reflexao: #1f5c6b;
+  --grupo-sistema: #1f5c6b;
+  --destaque-leve: #e3eef0;
+  --texto-destaque-leve: #174754;
+  --ambar-leve: #fbf1dc;
+  --ambar-tinta: #7a4a08;
+  --alerta: #8e2f3c;
+  --fonte-titulo: 'Bricolage Grotesque Variable', 'Inter Variable', -apple-system, system-ui, sans-serif;
+  font-family:
+    'Inter Variable',
+    -apple-system,
+    BlinkMacSystemFont,
+    'SF Pro Text',
+    system-ui,
+    sans-serif;
+}
+
+.grupo-reflexao,
+.grupo-sistema {
+  --destaque: var(--grupo-dia);
+  --destaque-leve: #e3eef0;
+  --texto-destaque-leve: #174754;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #141513;
+    --cartao: #1e1f1d;
+    --texto: #eeede9;
+    --suave: #a5a49e;
+    --linha: #2f302c;
+    --anel: #45463f;
+    --controle: #2a2b27;
+    --grupo-dia: #6db7c4;
+    --grupo-reflexao: #6db7c4;
+    --grupo-sistema: #6db7c4;
+    --destaque-leve: #183238;
+    --texto-destaque-leve: #b9e0e6;
+    --ambar-leve: #2e2414;
+    --ambar-tinta: #f2c987;
+    --alerta: #e08a94;
+  }
+
+  .grupo-reflexao,
+  .grupo-sistema {
+    --destaque-leve: #183238;
+    --texto-destaque-leve: #b9e0e6;
+  }
+}
+
+/* Marca e menu lateral: o menu fica no chão, o item aberto num cartão branco. */
+.marca {
+  align-items: center;
+  gap: 10px;
+}
+
+.marca span {
+  font-family: var(--fonte-titulo);
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--texto);
+}
+
+@media (min-width: 1024px) {
+  .marca {
+    display: flex;
+    margin: 0 10px 8px;
+  }
+
+  .navegacao {
+    background: var(--fundo);
+    gap: 24px;
+    padding: 28px 16px;
+  }
+
+  .menu-grupo > p {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .menu-grupo button {
+    font-weight: 400;
+  }
+
+  .menu-grupo button:hover:not(.ativo) {
+    background: color-mix(in srgb, var(--cartao) 60%, transparent);
+  }
+
+  .menu-grupo button.ativo {
+    background: var(--cartao);
+    color: var(--texto);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  }
+
+  .menu-grupo button > svg,
+  .menu-grupo button.ativo > svg {
+    color: var(--suave);
+  }
+
+  .menu-grupo button.ativo > svg {
+    color: var(--destaque);
+  }
+
+  .conta {
+    gap: 8px;
+    margin: auto 10px 0;
+  }
+
+  .conta > p {
+    margin: 0;
+    font-size: 0.8125rem;
+  }
+
+  .conta button.sair {
+    color: var(--suave);
+    text-decoration: none;
+    font-size: 0.8125rem;
+  }
+
+  .conta button.sair:hover {
+    color: var(--texto);
+  }
+}
+
+.foco-do-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip-da-area {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cor-da-area) 13%, var(--cartao));
+  color: color-mix(in srgb, var(--cor-da-area) 70%, var(--texto));
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.conta .chip-da-area {
+  text-decoration: none;
+  color: color-mix(in srgb, var(--cor-da-area) 70%, var(--texto));
+}
+
+.chip-da-area i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cor-da-area);
+}
+
+/* Títulos: a tela em Bricolage; as seções em letra normal, sem caixa alta. */
+.titulo-tela {
+  font-family: var(--fonte-titulo);
+  font-size: 2.25rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+@media (max-width: 767px) {
+  .titulo-tela {
+    font-size: 1.9rem;
+  }
+}
+
+.selo-da-tela {
+  background: var(--cartao);
+  color: var(--destaque);
+}
+
+.vizinhas {
+  gap: 0;
+  color: var(--mudo);
+}
+
+.vizinhas button {
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--suave);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.vizinhas button + button::before {
+  content: '·';
+  margin-right: 8px;
+  color: var(--mudo);
+}
+
+.vizinhas button:hover {
+  background: none;
+  color: var(--destaque);
+}
+
+.titulo-bloco,
+.habitos section > h2,
+.habitos details.grupo > summary,
+.foco section > h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  text-transform: none;
+  color: var(--texto);
+}
+
+.titulo-bloco.com-icone > svg {
+  color: var(--suave);
+}
+
+.unica-coisa .rotulo-ambar,
+.dia-de-sessoes > .titulo-bloco,
+.form-do-objetivo legend,
+.explicacao-do-elo h4,
+.pilar-do-arsenal,
+.rotulo-do-grupo,
+.visao-da-area h2,
+.numeros-da-area dt,
+.subtitulo-da-secao {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Superfícies: cartões brancos de cantos mais redondos. */
+.cartao,
+.lista,
+.sessoes,
+.documento,
+.grafico-foco {
+  border-radius: 16px;
+}
+
+/* A única coisa: o texto do dia em Bricolage, maior. */
+.unica-coisa {
+  padding: 20px 24px;
+  border-radius: 20px;
+}
+
+.unica-coisa .destaque {
+  font-family: var(--fonte-titulo);
+  font-size: 1.5rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: color-mix(in srgb, var(--ambar-tinta) 55%, var(--texto));
+}
+
+.marcar-destaque {
+  width: 40px;
+  height: 40px;
+  border-width: 2.5px;
+}
+
+/* Botão principal: petróleo, cantos de 10 px. */
+.ajuda {
+  line-height: 1.5;
+}
+
+/* Abas de uma tela (Projetos e Tarefas): uma parte por vez. */
+.abas-da-tela {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0 4px;
+}
+
+.abas-da-tela button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--suave);
+  font-size: 0.95rem;
+}
+
+.abas-da-tela button:hover:not(.ativa) {
+  color: var(--texto);
+}
+
+.abas-da-tela button.ativa {
+  background: var(--cartao);
+  color: var(--texto);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+
+.contador-ambar {
+  min-width: 20px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ambar);
+  color: #3d2604;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* O ⓘ das seções: a explicação num balão, fora da tela até ser pedida. */
+.dica {
+  position: relative;
+  display: inline-flex;
+}
+
+.botao-da-dica {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--mudo);
+}
+
+.botao-da-dica:hover,
+.botao-da-dica[aria-expanded='true'] {
+  color: var(--destaque);
+}
+
+.balao-da-dica {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: -8px;
+  z-index: 20;
+  width: min(300px, 80vw);
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--cartao);
+  box-shadow:
+    0 8px 24px rgb(0 0 0 / 0.12),
+    0 0 0 1px var(--linha);
+  color: var(--texto);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.linha-do-quadro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 4px 0 10px;
+  font-size: 0.875rem;
+}
+
+.linha-do-quadro .navegar-semana {
+  margin: 0;
+}
+
+.linha-do-quadro .planejar {
+  margin-left: auto;
+}
+
+/* Página da área: o topo ganha a cor da área, com a visão em destaque. */
+.faixa-da-area {
+  margin: 0 0 20px;
+  padding: 22px 24px 18px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--cor-da-area, var(--destaque)) 12%, var(--fundo));
+}
+
+.faixa-da-area .titulo-tela {
+  color: color-mix(in srgb, var(--cor-da-area, var(--destaque)) 55%, var(--texto));
+}
+
+.faixa-da-area .topo-da-area {
+  margin-top: 0;
+}
+
+.faixa-da-area .segmentos {
+  background: color-mix(in srgb, var(--cartao) 70%, transparent);
+}
+
+.faixa-da-area .segmentos button.ativo {
+  background: var(--cor-da-area, var(--destaque));
+  color: #ffffff;
+}
+
+.faixa-da-area .visao-da-area {
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.faixa-da-area .visao-da-area .texto {
+  font-family: var(--fonte-titulo);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--cor-da-area, var(--destaque)) 45%, var(--texto));
+}
+
+.faixa-da-area .visao-da-area.vazia {
+  padding: 12px 14px;
+  border: 1px dashed color-mix(in srgb, var(--cor-da-area, var(--destaque)) 40%, transparent);
+  border-radius: 12px;
+}
+
+.faixa-da-area .visao-da-area.editando {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--cartao);
 }

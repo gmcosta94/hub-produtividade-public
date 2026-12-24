@@ -42,13 +42,20 @@ export const ICONES_DE_AREA: NomeDoIcone[] = [
 
 type Visual = { cor: string | null; icone: string | null }
 let visuais = new Map<string, Visual>()
+// As áreas em foco no ciclo, para o pé do menu lateral.
+let emFoco: { id: number; nome: string }[] = []
 let versao = 0
 const avisos = new Set<() => void>()
 
 export async function carregarVisualDasAreas() {
-  const { data, error } = await supabase.from('area').select('nome, cor, icone').eq('tipo', 'vida')
+  const { data, error } = await supabase
+    .from('area')
+    .select('id, nome, cor, icone, modo')
+    .eq('tipo', 'vida')
+    .order('ordem')
   if (error || !data) return
   visuais = new Map(data.map((a) => [a.nome as string, { cor: a.cor, icone: a.icone }]))
+  emFoco = data.filter((a) => a.modo === 'foco').map((a) => ({ id: a.id as number, nome: a.nome as string }))
   versao++
   avisos.forEach((a) => a())
 }
@@ -73,4 +80,8 @@ const ehIcone = (x: string | null | undefined): x is NomeDoIcone => !!x && ICONE
 export const iconeDaArea = (nome: string | null | undefined): NomeDoIcone | null => {
   const i = nome ? visuais.get(nome)?.icone : null
   return ehIcone(i) ? i : null
+}
+
+export function areasEmFoco() {
+  return emFoco
 }

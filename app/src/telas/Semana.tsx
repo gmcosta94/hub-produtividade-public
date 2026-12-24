@@ -392,7 +392,7 @@ export function QuadroDaSemana({
                       {t.area && <i className="ponto-da-area" style={{ background: corDaArea(t.area) }} />}
                       {[
                         t.projeto ?? t.objetivo ?? t.area,
-                        c.id === 'backlog' && t.semana && 'ficou de uma sprint anterior',
+                        ((c.id === 'backlog' && t.semana) || t.sobrou_de) && 'ficou de uma sprint anterior',
                       ]
                         .filter(Boolean)
                         .join(' · ')}
@@ -407,9 +407,6 @@ export function QuadroDaSemana({
           </section>
         ))}
       </div>
-      <p className="ajuda">
-        Arraste um cartão entre as colunas, ou toque nele para mudar ou excluir. O dia se arruma nos blocos de Hoje.
-      </p>
 
       {editando && (
         <FolhaDaTarefa

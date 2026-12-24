@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import type { Rota, Tela } from './lib/dados'
@@ -14,7 +14,8 @@ import { HistoricoDeFoco } from './telas/HistoricoDeFoco'
 import { Sistema } from './telas/Sistema'
 import { Folha } from './componentes/Folha'
 import { Icone } from './componentes/Icones'
-import { carregarVisualDasAreas, useVisualDasAreas } from './lib/areas'
+import { areasEmFoco, carregarVisualDasAreas, corDaArea, useVisualDasAreas } from './lib/areas'
+import { Marca } from './componentes/Marca'
 
 type Grupo = 'dia' | 'reflexao' | 'sistema'
 const TELAS: { id: Tela; nome: string; curto?: string; grupo: Grupo }[] = [
@@ -118,7 +119,10 @@ export default function App() {
     <div className="app">
       {/* Computador: menu lateral em grupos, com o ponto de cor de cada grupo. */}
       <nav className="navegacao" aria-label="Telas">
-        <p className="marca">Hub de Produtividade</p>
+        <p className="marca">
+          <Marca />
+          <span>hub</span>
+        </p>
         {(
           [
             ['Dia a dia', ['dia']],
@@ -142,8 +146,28 @@ export default function App() {
           </div>
         ))}
         <div className="conta">
-          <span>{sessao.user.email}</span>
-          <button onClick={() => supabase.auth.signOut()}>Sair</button>
+          {areasEmFoco().length > 0 && (
+            <>
+              <p>Em foco no ciclo</p>
+              <div className="foco-do-menu">
+                {areasEmFoco().map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    className="chip-da-area"
+                    style={{ '--cor-da-area': corDaArea(a.nome) } as CSSProperties}
+                    onClick={() => ir({ tela: 'areas', id: a.id })}
+                  >
+                    <i />
+                    {a.nome}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <button className="sair" title={sessao.user.email} onClick={() => supabase.auth.signOut()}>
+            Sair
+          </button>
         </div>
       </nav>
 

@@ -19,12 +19,14 @@ export type Tarefa = {
   em_revisao: boolean
   prioridade: Prioridade | null
   contexto: Contexto
+  // Estava em Fazendo ou Em revisão quando a sprint acabou: segue na sprint atual, e aqui fica a de origem.
+  sobrou_de: string | null
 }
 
 export type Coluna = 'backlog' | 'afazer' | 'fazendo' | 'revisao' | 'feito'
 
 export const CAMPOS_DA_TAREFA =
-  'id, titulo, detalhe, estado, area_id, area, projeto_id, projeto, dia, semana, objetivo_id, objetivo, em_andamento, cliente, em_revisao, prioridade, contexto'
+  'id, titulo, detalhe, estado, area_id, area, projeto_id, projeto, dia, semana, objetivo_id, objetivo, em_andamento, cliente, em_revisao, prioridade, contexto, sobrou_de'
 
 // A coluna do quadro sai do estado da tarefa e da sprint que se está olhando.
 export function colunaDa(t: Tarefa, inicio: string, fim: string = inicio): Coluna {

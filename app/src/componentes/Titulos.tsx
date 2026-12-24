@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import type { Ir, Tela } from '../lib/dados'
 import { VIZINHAS } from '../lib/fluxo'
 import { Icone, type NomeDoIcone } from './Icones'
@@ -53,13 +53,16 @@ function Vizinhas({ tela, ir }: { tela: Tela; ir: Ir }) {
 }
 
 // O título de uma seção: ícone, nome e, à direita, a ação que pertence a ela.
+// "ajuda" vira um ⓘ ao lado do nome: o texto de instrução não fica solto na tela.
 export function TituloDoBloco({
   icone,
   acao,
+  ajuda,
   children,
 }: {
   icone: NomeDoIcone
   acao?: ReactNode
+  ajuda?: ReactNode
   children: ReactNode
 }) {
   return (
@@ -67,8 +70,35 @@ export function TituloDoBloco({
       <h2 className="titulo-bloco com-icone">
         <Icone nome={icone} tamanho={18} />
         <span>{children}</span>
+        {ajuda && <Dica>{ajuda}</Dica>}
       </h2>
       {acao && <div className="acao-do-bloco">{acao}</div>}
     </div>
+  )
+}
+
+// O ⓘ: mostra a explicação num balão ao tocar, e esconde ao tocar fora.
+export function Dica({ children, rotulo = 'Como funciona' }: { children: ReactNode; rotulo?: string }) {
+  const [aberta, setAberta] = useState(false)
+  const id = useId()
+  return (
+    <span className="dica">
+      <button
+        type="button"
+        className="botao-da-dica"
+        aria-label={rotulo}
+        aria-expanded={aberta}
+        aria-controls={id}
+        onClick={() => setAberta((a) => !a)}
+        onBlur={() => setAberta(false)}
+      >
+        <Icone nome="info" tamanho={16} />
+      </button>
+      {aberta && (
+        <span id={id} role="note" className="balao-da-dica">
+          {children}
+        </span>
+      )}
+    </span>
   )
 }

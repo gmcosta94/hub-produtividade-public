@@ -1,4 +1,4 @@
-import { useState, type DragEvent, type FormEvent } from 'react'
+import { useEffect, useState, type DragEvent, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { corDaArea } from '../lib/areas'
 import { Folha } from '../componentes/Folha'
@@ -8,7 +8,7 @@ import { textoDoErro, useAreas, useConsulta, type Area, type Ir } from '../lib/d
 import { FolhaDaTarefa, NavegarSprint, QuadroDaSemana, type PedidoDeTarefa } from './Semana'
 import { CAMPOS_DA_TAREFA, colunaDa, type Tarefa } from '../lib/tarefas'
 import { useObjetivosDoCiclo, type ObjetivoDoCiclo } from '../lib/objetivos'
-import { TituloDaTela, TituloDoBloco } from '../componentes/Titulos'
+import { Dica, TituloDaTela, TituloDoBloco } from '../componentes/Titulos'
 import { SwitchDeContexto } from '../componentes/SwitchDeContexto'
 import { NOME_DO_CONTEXTO, emGrupos, useContexto, type Contexto } from '../lib/contexto'
 
@@ -54,6 +54,18 @@ export function Tarefas({ projetoId, ir }: { projetoId?: number; ir: Ir }) {
   const projetos = useConsulta<Projeto[]>(() => supabase.from('v_projeto').select('*').order('nome'))
   const [versao, setVersao] = useState(0)
   const mexeu = () => setVersao((v) => v + 1)
+  const [aba, setAba] = useState<Aba>(abaGuardada)
+  const escolherAba = (a: Aba) => {
+    localStorage.setItem(CHAVE_DA_ABA, a)
+    setAba(a)
+  }
+  // Quantos itens esperam decisão na entrada: o contador da aba.
+  const entrada = useConsulta<{ id: number }[]>(
+    () => supabase.from('tarefa').select('id').eq('estado', 'entrada'),
+    [versao],
+  )
+  const [contados, setContados] = useState<number | null>(null)
+  const naEntrada = aba === 'entrada' && contados !== null ? contados : (entrada.dados?.length ?? 0)
 
   if (projetoId !== undefined) {
     const projeto = (projetos.dados ?? []).find((p) => p.id === projetoId)
@@ -76,36 +88,71 @@ export function Tarefas({ projetoId, ir }: { projetoId?: number; ir: Ir }) {
       <TituloDaTela tela="tarefas" ir={ir} lado={<SwitchDeContexto />}>
         Projetos e Tarefas
       </TituloDaTela>
-      <Entrada
-        areas={areas}
-        objetivos={objetivos.dados ?? []}
-        projetos={(projetos.dados ?? []).filter((x) => x.estado === 'ativo')}
-        ir={ir}
-        versao={versao}
-        aoMudar={() => {
-          projetos.recarregar()
-          mexeu()
-        }}
-      />
-      <QuadroDeProjetos
-        projetos={projetos.dados ?? []}
-        areas={areas}
-        objetivos={objetivos.dados ?? []}
-        ir={ir}
-        aoMudar={() => {
-          projetos.recarregar()
-          mexeu()
-        }}
-      />
-      <TarefasDaSemana
-        objetivos={objetivos.dados ?? []}
-        areas={areas}
-        ir={ir}
-        versao={versao}
-        aoMudar={projetos.recarregar}
-      />
+      <div className="abas-da-tela" role="tablist" aria-label="Partes de Projetos e Tarefas">
+        {ABAS.map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            role="tab"
+            aria-selected={aba === a.id}
+            className={aba === a.id ? 'ativa' : undefined}
+            onClick={() => escolherAba(a.id)}
+          >
+            {a.nome}
+            {a.id === 'entrada' && naEntrada > 0 && <span className="contador-ambar">{naEntrada}</span>}
+          </button>
+        ))}
+      </div>
+      {aba === 'entrada' && (
+        <Entrada
+          areas={areas}
+          objetivos={objetivos.dados ?? []}
+          projetos={(projetos.dados ?? []).filter((x) => x.estado === 'ativo')}
+          ir={ir}
+          versao={versao}
+          aoContar={setContados}
+          aoMudar={() => {
+            projetos.recarregar()
+            mexeu()
+          }}
+        />
+      )}
+      {aba === 'projetos' && (
+        <QuadroDeProjetos
+          projetos={projetos.dados ?? []}
+          areas={areas}
+          objetivos={objetivos.dados ?? []}
+          ir={ir}
+          aoMudar={() => {
+            projetos.recarregar()
+            mexeu()
+          }}
+        />
+      )}
+      {aba === 'sprint' && (
+        <TarefasDaSemana
+          objetivos={objetivos.dados ?? []}
+          areas={areas}
+          ir={ir}
+          versao={versao}
+          aoMudar={projetos.recarregar}
+        />
+      )}
     </main>
   )
+}
+
+// As três partes da tela, uma por vez (a escolhida fica guardada no aparelho).
+type Aba = 'sprint' | 'projetos' | 'entrada'
+const ABAS: { id: Aba; nome: string }[] = [
+  { id: 'sprint', nome: 'Sprint' },
+  { id: 'projetos', nome: 'Projetos' },
+  { id: 'entrada', nome: 'Entrada' },
+]
+const CHAVE_DA_ABA = 'tarefas.aba'
+function abaGuardada(): Aba {
+  const a = localStorage.getItem(CHAVE_DA_ABA)
+  return a === 'projetos' || a === 'entrada' ? a : 'sprint'
 }
 
 // ── Entrada ─────────────────────────────────────────────────────────────────
@@ -118,6 +165,7 @@ function Entrada({
   projetos,
   ir,
   versao,
+  aoContar,
   aoMudar,
 }: {
   areas: Area[]
@@ -125,6 +173,7 @@ function Entrada({
   projetos: Projeto[]
   ir: Ir
   versao: number
+  aoContar: (n: number) => void
   aoMudar: () => void
 }) {
   const itens = useConsulta<Tarefa[]>(
@@ -134,6 +183,9 @@ function Entrada({
   const [decidindo, setDecidindo] = useState<{ item: Tarefa; como: 'tarefa' | 'projeto' } | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const lista = itens.dados ?? []
+  useEffect(() => {
+    if (itens.carregou) aoContar(lista.length)
+  }, [itens.carregou, lista.length, aoContar])
   // O banco leva qualquer dia da sprint para o início dela.
   const sprint = useSprint(hoje())
   const semana = sprint.dados?.inicio ?? inicioDaSemana(hoje())
@@ -165,7 +217,10 @@ function Entrada({
 
   return (
     <section className="bloco primeiro faixa-entrada">
-      <TituloDoBloco icone="entrada">
+      <TituloDoBloco
+        icone="entrada"
+        ajuda="Decida cada item: vira tarefa, projeto ou nota; se leva menos de 2 minutos, faça e marque feito; se não serve, descarte."
+      >
         Entrada <small>{lista.length === 0 ? 'vazia' : lista.length}</small>
       </TituloDoBloco>
       <Captura rotulo="Capturar uma tarefa ou ideia" aoCriar={capturar} />
@@ -207,12 +262,6 @@ function Entrada({
             </li>
           ))}
         </ul>
-      )}
-      {lista.length > 0 && (
-        <p className="ajuda">
-          Decida cada item: vira tarefa, projeto ou nota; se leva menos de 2 minutos, faça e marque feito; se não serve,
-          descarte.
-        </p>
       )}
 
       {decidindo?.como === 'tarefa' && (
@@ -479,13 +528,16 @@ function TarefasDaSemana({
   if (!sprint.dados) return null
   return (
     <section className="bloco faixa-tarefas">
-      <NavegarSprint sprint={sprint.dados} aoMudar={setDia} />
-      <p className="ajuda">
-        O mesmo quadro do Plano: o que muda aqui muda lá.{' '}
-        <button type="button" className="link" onClick={() => ir({ tela: 'plano' })}>
-          Planejar a sprint no Plano
+      <div className="linha-do-quadro">
+        <NavegarSprint sprint={sprint.dados} aoMudar={setDia} />
+        <Dica>
+          O mesmo quadro do Plano: o que muda aqui muda lá. Arraste um cartão entre as colunas, ou toque nele para mudar
+          ou excluir. O dia se arruma nos blocos de Hoje.
+        </Dica>
+        <button type="button" className="link planejar" onClick={() => ir({ tela: 'plano' })}>
+          Planejar no Plano ›
         </button>
-      </p>
+      </div>
       <QuadroDaSemana
         inicio={sprint.dados.inicio}
         fim={sprint.dados.fim}
@@ -584,11 +636,8 @@ function PaginaDoProjeto({
     t.estado === 'entrada'
       ? 'na entrada'
       : naSprint(t)
-        ? t.em_revisao
-          ? 'em revisão'
-          : t.em_andamento
-            ? 'fazendo'
-            : 'nesta sprint'
+        ? (t.em_revisao ? 'em revisão' : t.em_andamento ? 'fazendo' : 'nesta sprint') +
+          (t.sobrou_de ? ', ficou de sprint anterior' : '')
         : t.semana
           ? 'ficou de sprint anterior'
           : 'no backlog'

@@ -325,3 +325,11 @@ Migração `20261223000022_habito_objetivo_e_visual_das_areas.sql`.
    de foco a uma tarefa ou bloco, com o que será entregue.
 4. Revisões amarradas: fim do dia, sexta e fim do ciclo, com o assistente.
 
+
+## Identidade "Papel e petróleo" e virada da sprint (24/12/2026)
+
+- **Identidade**: proposta desenhada e aprovada em 24/12. Neutros levemente quentes; petróleo é a única cor de ação (some o índigo da reflexão e o grafite do Sistema); âmbar só para a única coisa do dia; o trio dos hábitos (petróleo, sálvia, grená) vale para o app todo, com o grená também marcando limite passado. As cores de área são conteúdo: aparecem em ícone, ponto e no topo da página da área, nunca em botão. Títulos de tela em Bricolage Grotesque, resto em Inter. Rótulos em letra normal, sem caixa alta. Instrução fica no ⓘ ao lado do título da seção.
+- **Menu lateral**: marca (alvo com centro âmbar) e, no pé, as áreas em foco no ciclo, no lugar do e-mail.
+- **Projetos e Tarefas**: uma parte por vez, em abas (Sprint, Projetos, Entrada com contador).
+- **Página da área**: o topo ganha a cor da área, com a visão de longo prazo em destaque.
+- **Virada da sprint**: quando a sprint acaba, o que estava em Fazendo ou Em revisão continua na mesma coluna da sprint nova, marcado como "ficou de uma sprint anterior"; o que estava em A fazer volta para o backlog com a mesma marca. A regra fica em `v_tarefa`, sem agendamento.

@@ -20,7 +20,7 @@ import {
   somarDias,
   type Dia,
 } from '../lib/datas'
-import { TituloDaTela } from '../componentes/Titulos'
+import { Dica, TituloDaTela } from '../componentes/Titulos'
 import type { Ir } from '../lib/dados'
 
 type Estado = 'feito' | 'minimo' | 'nao' | 'dispensado'
@@ -810,9 +810,9 @@ function Grupo({
           )}
           {titulo}
           {detalhe && <span className="vagas">{detalhe}</span>}
+          {descricao && <Dica>{descricao}</Dica>}
         </h2>
       )}
-      {descricao && <p className="descricao-da-camada">{descricao}</p>}
       {children}
     </section>
   )

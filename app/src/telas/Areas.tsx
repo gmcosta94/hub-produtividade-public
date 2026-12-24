@@ -150,6 +150,7 @@ function PaginaDaArea({ area, ir, aoMudar }: { area: Painel; ir: Ir; aoMudar: ()
     const { error } = await supabase.from('area').update(mudanca).eq('id', area.id)
     setErro(error ? textoDoErro(error, 'Não foi possível salvar a área.') : null)
     aoMudar()
+    if ('modo' in mudanca) void carregarVisualDasAreas()
   }
 
   const listaDeProjetos = projetos.dados ?? []
@@ -162,75 +163,77 @@ function PaginaDaArea({ area, ir, aoMudar }: { area: Painel; ir: Ir; aoMudar: ()
         ‹ Áreas
       </button>
 
-      <header className="topo-da-area">
-        <div className="nome-da-area">
-          <button
-            type="button"
-            className="botao-do-selo"
-            aria-label="Mudar o ícone e a cor da área"
-            title="Mudar o ícone e a cor"
-            onClick={() => setVisual(true)}
-          >
-            <SeloDaArea nome={area.nome} tamanho={40} />
-          </button>
-          <h1 className="titulo-tela">{area.nome}</h1>
-        </div>
-        <div className="segmentos modo-da-area" role="radiogroup" aria-label="Modo da área">
-          {(['foco', 'manutencao', 'pausa'] as const).map((m) => (
+      <div className="faixa-da-area">
+        <header className="topo-da-area">
+          <div className="nome-da-area">
             <button
-              key={m}
               type="button"
-              role="radio"
-              aria-checked={area.modo === m}
-              className={area.modo === m ? 'ativo' : undefined}
-              onClick={() => area.modo !== m && mudar({ modo: m, rever_em: m === 'pausa' ? area.rever_em : null })}
+              className="botao-do-selo"
+              aria-label="Mudar o ícone e a cor da área"
+              title="Mudar o ícone e a cor"
+              onClick={() => setVisual(true)}
             >
-              {NOME_DO_MODO[m]}
+              <SeloDaArea nome={area.nome} tamanho={40} />
             </button>
-          ))}
-        </div>
-      </header>
-      {contexto && (
-        <div className="contexto-da-area">
-          <span>Tarefas e projetos no quadro</span>
-          <div className="segmentos" role="radiogroup" aria-label="Quadro da área">
-            {CONTEXTOS.map((c) => (
+            <h1 className="titulo-tela">{area.nome}</h1>
+          </div>
+          <div className="segmentos modo-da-area" role="radiogroup" aria-label="Modo da área">
+            {(['foco', 'manutencao', 'pausa'] as const).map((m) => (
               <button
-                key={c.id}
+                key={m}
                 type="button"
                 role="radio"
-                aria-checked={contexto === c.id}
-                className={contexto === c.id ? 'ativo' : undefined}
-                onClick={() => {
-                  if (contexto === c.id) return
-                  setContexto(c.id)
-                  mudar({ contexto: c.id })
-                }}
+                aria-checked={area.modo === m}
+                className={area.modo === m ? 'ativo' : undefined}
+                onClick={() => area.modo !== m && mudar({ modo: m, rever_em: m === 'pausa' ? area.rever_em : null })}
               >
-                {c.nome}
+                {NOME_DO_MODO[m]}
               </button>
             ))}
           </div>
-        </div>
-      )}
-      {area.modo === 'pausa' && (
-        <label className="rever-pausa">
-          Rever a pausa em
-          <input
-            type="date"
-            className="campo"
-            value={area.rever_em ?? ''}
-            onChange={(e) => mudar({ rever_em: e.target.value || null })}
-          />
-        </label>
-      )}
-      {erro && (
-        <p className="erro" role="alert">
-          {erro}
-        </p>
-      )}
+        </header>
+        {contexto && (
+          <div className="contexto-da-area">
+            <span>Tarefas e projetos no quadro</span>
+            <div className="segmentos" role="radiogroup" aria-label="Quadro da área">
+              {CONTEXTOS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={contexto === c.id}
+                  className={contexto === c.id ? 'ativo' : undefined}
+                  onClick={() => {
+                    if (contexto === c.id) return
+                    setContexto(c.id)
+                    mudar({ contexto: c.id })
+                  }}
+                >
+                  {c.nome}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {area.modo === 'pausa' && (
+          <label className="rever-pausa">
+            Rever a pausa em
+            <input
+              type="date"
+              className="campo"
+              value={area.rever_em ?? ''}
+              onChange={(e) => mudar({ rever_em: e.target.value || null })}
+            />
+          </label>
+        )}
+        {erro && (
+          <p className="erro" role="alert">
+            {erro}
+          </p>
+        )}
 
-      <VisaoDaArea texto={area.visao} aoSalvar={(t) => mudar({ visao: t })} />
+        <VisaoDaArea texto={area.visao} aoSalvar={(t) => mudar({ visao: t })} />
+      </div>
 
       <dl className="numeros-da-area">
         <div>

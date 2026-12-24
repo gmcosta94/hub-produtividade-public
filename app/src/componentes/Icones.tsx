@@ -29,6 +29,7 @@ export type NomeDoIcone =
   | 'pessoas'
   | 'estrela'
   | 'cruz'
+  | 'info'
   | 'folha'
   | 'halter'
   | 'musica'
@@ -204,6 +205,12 @@ const CAMINHOS: Partial<Record<NomeDoIcone, ReactNode>> = {
     </>
   ),
   estrela: <path d="M12 4l2.3 4.9 5.2.6-3.9 3.6 1.1 5.2L12 15.7l-4.7 2.6 1.1-5.2-3.9-3.6 5.2-.6z" />,
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5M12 8h.01" />
+    </>
+  ),
   cruz: <path d="M12 3.5v17M7 8.5h10" />,
   folha: (
     <>
