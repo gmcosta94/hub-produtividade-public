@@ -16,13 +16,13 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Hub de Produtividade',
-        short_name: 'Hub',
+        name: 'Munin',
+        short_name: 'Munin',
         lang: 'pt-BR',
         start_url: '/',
         display: 'standalone',
-        background_color: '#f5f5f2',
-        theme_color: '#34507a',
+        background_color: '#f5f4f0',
+        theme_color: '#1f5c6b',
         icons: [
           { src: 'icone-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icone-512.png', sizes: '512x512', type: 'image/png' },

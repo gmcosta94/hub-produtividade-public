@@ -5793,3 +5793,91 @@ h3.titulo-bloco,
   border-radius: 12px;
   background: var(--cartao);
 }
+
+/* Munin e Huginn (24/12/2026): a marca e o assistente. Huginn fica embaixo
+   no menu, separado das telas; dentro das telas, o nome sério vai em cima
+   do título e a metáfora no título. */
+.nome-serio {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 2px;
+  font-size: 0.8125rem;
+  color: var(--suave);
+}
+
+.botao-huginn {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .botao-huginn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin-top: auto;
+    padding: 10px 12px;
+    border: 1px solid var(--linha);
+    border-radius: 14px;
+    background: var(--cartao);
+    color: var(--texto);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .botao-huginn:hover {
+    border-color: var(--anel);
+  }
+
+  .botao-huginn.ativo {
+    border-color: var(--destaque);
+  }
+
+  .botao-huginn span {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+
+  .botao-huginn strong {
+    font-family: var(--fonte-titulo);
+    font-weight: 650;
+    font-size: 1rem;
+  }
+
+  .botao-huginn small {
+    font-size: 0.75rem;
+    color: var(--suave);
+  }
+
+  .botao-huginn + .conta {
+    margin-top: 16px;
+  }
+}
+
+.avatar-huginn {
+  flex: none;
+}
+
+.fala-do-huginn {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  align-self: flex-start;
+  max-width: 92%;
+}
+
+.fala-do-huginn .fala {
+  max-width: none;
+}
+
+.marca-do-login {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--fonte-titulo);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}

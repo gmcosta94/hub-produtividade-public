@@ -15,7 +15,7 @@ import { Sistema } from './telas/Sistema'
 import { Folha } from './componentes/Folha'
 import { Icone } from './componentes/Icones'
 import { areasEmFoco, carregarVisualDasAreas, corDaArea, useVisualDasAreas } from './lib/areas'
-import { Marca } from './componentes/Marca'
+import { Huginn, Marca } from './componentes/Marca'
 
 type Grupo = 'dia' | 'reflexao' | 'sistema'
 const TELAS: { id: Tela; nome: string; curto?: string; grupo: Grupo }[] = [
@@ -25,9 +25,11 @@ const TELAS: { id: Tela; nome: string; curto?: string; grupo: Grupo }[] = [
   { id: 'notas', nome: 'Notas', grupo: 'dia' },
   { id: 'areas', nome: 'Áreas', grupo: 'reflexao' },
   { id: 'plano', nome: 'Plano', grupo: 'reflexao' },
-  { id: 'assistente', nome: 'Assistente', grupo: 'reflexao' },
+  { id: 'assistente', nome: 'Huginn', grupo: 'reflexao' },
   { id: 'sistema', nome: 'Sistema', grupo: 'sistema' },
 ]
+// Huginn, o assistente, não fica nos grupos do menu: tem lugar próprio, embaixo.
+const NOS_GRUPOS = TELAS.filter((t) => t.id !== 'assistente')
 // No celular, quatro telas ficam na barra de baixo; as outras, em "Mais".
 const NA_BARRA: Tela[] = ['hoje', 'habitos', 'tarefas', 'notas']
 // O histórico de foco pertence a Hoje.
@@ -104,7 +106,7 @@ export default function App() {
   if (!membro.ok) {
     return (
       <main>
-        <p className="vazio">Esta conta não tem acesso ao hub.</p>
+        <p className="vazio">Esta conta não tem acesso ao Munin.</p>
         <footer className="rodape">
           <span>{sessao.user.email}</span>
           <button onClick={() => supabase.auth.signOut()}>Sair</button>
@@ -121,7 +123,7 @@ export default function App() {
       <nav className="navegacao" aria-label="Telas">
         <p className="marca">
           <Marca />
-          <span>hub</span>
+          <span>munin</span>
         </p>
         {(
           [
@@ -131,7 +133,7 @@ export default function App() {
         ).map(([titulo, grupos]) => (
           <div key={titulo} className="menu-grupo">
             <p>{titulo}</p>
-            {TELAS.filter((t) => (grupos as readonly Grupo[]).includes(t.grupo)).map((t) => (
+            {NOS_GRUPOS.filter((t) => (grupos as readonly Grupo[]).includes(t.grupo)).map((t) => (
               <button
                 key={t.id}
                 type="button"
@@ -145,6 +147,18 @@ export default function App() {
             ))}
           </div>
         ))}
+        <button
+          type="button"
+          className={`botao-huginn${telaDoMenu(rota.tela) === 'assistente' ? ' ativo' : ''}`}
+          aria-current={telaDoMenu(rota.tela) === 'assistente' ? 'page' : undefined}
+          onClick={() => ir({ tela: 'assistente' })}
+        >
+          <Huginn tamanho={32} />
+          <span>
+            <strong>Huginn</strong>
+            <small>o pensamento</small>
+          </span>
+        </button>
         <div className="conta">
           {areasEmFoco().length > 0 && (
             <>
@@ -204,7 +218,7 @@ export default function App() {
                 className={`grupo-${t.grupo}${telaDoMenu(rota.tela) === t.id ? ' ativo' : ''}`}
                 onClick={() => ir({ tela: t.id })}
               >
-                <Icone nome={t.id} />
+                {t.id === 'assistente' ? <Huginn tamanho={24} /> : <Icone nome={t.id} />}
                 <span>{t.nome}</span>
                 <span aria-hidden="true">›</span>
               </button>

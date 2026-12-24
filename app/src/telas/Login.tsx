@@ -1,3 +1,4 @@
+import { Marca } from '../componentes/Marca'
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 
@@ -19,7 +20,10 @@ export function Login() {
 
   return (
     <main className="login">
-      <h1>Hub de Produtividade</h1>
+      <h1 className="marca-do-login">
+        <Marca tamanho={40} />
+        munin
+      </h1>
       <form onSubmit={entrar}>
         <label>
           E-mail

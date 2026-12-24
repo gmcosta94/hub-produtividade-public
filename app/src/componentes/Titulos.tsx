@@ -10,9 +10,13 @@ export function TituloDaTela({
   ir,
   antes,
   lado,
+  icone,
+  selo,
   children,
 }: {
   tela: Tela
+  icone?: NomeDoIcone
+  selo?: ReactNode
   ir?: Ir
   antes?: ReactNode
   lado?: ReactNode
@@ -20,9 +24,11 @@ export function TituloDaTela({
 }) {
   return (
     <header className="cabeca-da-tela">
-      <span className="selo-da-tela" aria-hidden="true">
-        <Icone nome={tela} tamanho={22} />
-      </span>
+      {selo ?? (
+        <span className="selo-da-tela" aria-hidden="true">
+          <Icone nome={icone ?? tela} tamanho={22} />
+        </span>
+      )}
       <div className="nome-da-tela">
         {antes}
         <h1 className="titulo-tela">{children}</h1>

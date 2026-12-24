@@ -333,3 +333,9 @@ Migração `20261223000022_habito_objetivo_e_visual_das_areas.sql`.
 - **Projetos e Tarefas**: uma parte por vez, em abas (Sprint, Projetos, Entrada com contador).
 - **Página da área**: o topo ganha a cor da área, com a visão de longo prazo em destaque.
 - **Virada da sprint**: quando a sprint acaba, o que estava em Fazendo ou Em revisão continua na mesma coluna da sprint nova, marcado como "ficou de uma sprint anterior"; o que estava em A fazer volta para o backlog com a mesma marca. A regra fica em `v_tarefa`, sem agendamento.
+
+## Nome: Munin e Huginn (24/12/2026)
+
+- O app se chama **Munin**, o corvo da memória de Odin; o assistente, **Huginn**, o corvo do pensamento. A marca mostra os dois frente a frente, com o ponto âmbar (a única coisa) entre eles; Huginn é o corvo translúcido, e o avatar dele é esse corvo sozinho, olhando para a esquerda.
+- O menu lateral usa os nomes sérios das telas. Huginn é a exceção: tem esse nome no menu e fica embaixo, separado das telas.
+- Dentro das telas, as referências entram no título, com o nome sério em cima e a explicação no ⓘ. Notas virou a **Penseira** (de Harry Potter: o lugar para guardar o que está na cabeça e rever com calma). As outras telas podem ganhar metáforas do mesmo jeito.

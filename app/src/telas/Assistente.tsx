@@ -3,7 +3,8 @@ import { supabase } from '../lib/supabase'
 import { Texto } from '../componentes/Texto'
 import { mensagemDaFuncao, useConsulta, type Ir } from '../lib/dados'
 import { ListaDePropostas, RevisaoDaSemana, type Proposta } from './Revisao'
-import { TituloDaTela, TituloDoBloco } from '../componentes/Titulos'
+import { Dica, TituloDaTela, TituloDoBloco } from '../componentes/Titulos'
+import { Huginn } from '../componentes/Marca'
 
 type Conversa = { id: number; titulo: string; atualizado_em: string }
 type Mensagem = { id: number; papel: 'usuario' | 'assistente'; texto: string; leituras: string[] | null }
@@ -18,10 +19,22 @@ export function Assistente({ conversaId, ir }: { conversaId?: number; ir: Ir }) 
   if (conversaId !== undefined) return <PaginaDaConversa id={conversaId} ir={ir} />
   return (
     <main>
-      <TituloDaTela tela="assistente" ir={ir}>
-        Assistente
+      <TituloDaTela
+        tela="assistente"
+        selo={<Huginn tamanho={44} />}
+        ir={ir}
+        antes={
+          <p className="nome-serio">
+            Assistente · o pensamento
+            <Dica>
+              Huginn é um dos corvos de Odin: o pensamento, que voa pelo mundo e volta contando o que viu. Ele lê o
+              Munin para responder e pode deixar propostas. Nada muda sem você aceitar.
+            </Dica>
+          </p>
+        }
+      >
+        Huginn
       </TituloDaTela>
-      <p className="ajuda">Ele lê o hub para responder e pode deixar propostas. Nada muda sem você aceitar.</p>
       <div className="colunas">
         <div className="coluna">
           <NovaConversa ir={ir} />
@@ -72,7 +85,7 @@ function NovaConversa({ ir }: { ir: Ir }) {
           ))}
         </div>
       )}
-      {enviando && <p className="ajuda">Lendo o hub para responder… pode levar até um minuto.</p>}
+      {enviando && <p className="ajuda">Huginn está lendo o Munin para responder… pode levar até um minuto.</p>}
       {erro && (
         <p className="erro" role="alert">
           {erro}
@@ -192,7 +205,7 @@ function PaginaDaConversa({ id, ir }: { id: number; ir: Ir }) {
   return (
     <main className="estreito">
       <button type="button" className="link voltar" onClick={() => ir({ tela: 'assistente' })}>
-        ‹ Assistente
+        ‹ Huginn
       </button>
       <h1 className="titulo-tela">{conversa.dados?.titulo ?? ''}</h1>
 
@@ -203,16 +216,22 @@ function PaginaDaConversa({ id, ir }: { id: number; ir: Ir }) {
               {m.texto}
             </p>
           ) : (
-            <div key={m.id} className="fala assistente">
-              <Texto fonte={m.texto} />
-              {m.leituras && m.leituras.length > 0 && <small className="ajuda">Leu: {m.leituras.join(' · ')}</small>}
+            <div key={m.id} className="fala-do-huginn">
+              <Huginn tamanho={30} />
+              <div className="fala assistente">
+                <Texto fonte={m.texto} />
+                {m.leituras && m.leituras.length > 0 && <small className="ajuda">Leu: {m.leituras.join(' · ')}</small>}
+              </div>
             </div>
           ),
         )}
         {enviando && (
           <>
             <p className="fala usuario">{enviando}</p>
-            <p className="fala assistente ajuda">Lendo o hub para responder… pode levar até um minuto.</p>
+            <div className="fala-do-huginn">
+              <Huginn tamanho={30} />
+              <p className="fala assistente ajuda">Lendo o Munin para responder… pode levar até um minuto.</p>
+            </div>
           </>
         )}
       </div>

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { Texto } from '../componentes/Texto'
 import { textoDoErro, useAreas, useConsulta, type Ir } from '../lib/dados'
-import { TituloDaTela } from '../componentes/Titulos'
+import { Dica, TituloDaTela } from '../componentes/Titulos'
 
 type Categoria = 'projeto' | 'area' | 'recurso' | 'arquivo'
 type Resumo = {
@@ -56,8 +56,21 @@ export function Notas({ notaId, ir }: { notaId?: number; ir: Ir }) {
     <main className="notas">
       <div className={aberta ? 'lista-detalhe com-nota' : 'lista-detalhe'}>
         <div className="lado-lista">
-          <TituloDaTela tela="notas" ir={ir}>
-            Notas
+          <TituloDaTela
+            tela="notas"
+            icone="penseira"
+            ir={ir}
+            antes={
+              <p className="nome-serio">
+                Notas · onde as lembranças voltam
+                <Dica>
+                  Como a penseira de Dumbledore: o lugar para guardar o que está na cabeça e rever com calma, quando
+                  precisar.
+                </Dica>
+              </p>
+            }
+          >
+            Penseira
           </TituloDaTela>
           <div className="captura">
             <input
