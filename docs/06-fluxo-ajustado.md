@@ -308,8 +308,8 @@ Migração `20261223000022_habito_objetivo_e_visual_das_areas.sql`.
   (`minimo`) e ✕ não feito (`nao`), sem círculos; o marcado ganha o fundo da
   cor do estado. O mínimo conta para a semana, como já contava. Segurar um
   botão abre a folha do dia (dispensar, observação).
-- **Cores dos estados**: petróleo para o objetivo, mostarda suave para o
-  mínimo, terracota fechado para o não feito; sem registro continua cinza-claro.
+- **Cores dos estados**: petróleo para o objetivo, sálvia (verde-claro) para o
+  mínimo, grená leve para o não feito; sem registro continua cinza-claro.
   As caixinhas da semana ficaram maiores e, quando a linha tem espaço, vão para
   logo antes dos botões (container query em `.grupos`).
 - **Ícone e cor da área**: `area.icone` e `area.cor`, editáveis tocando no selo

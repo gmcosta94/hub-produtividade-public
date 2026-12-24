@@ -5022,14 +5022,14 @@ h3.titulo-bloco,
 }
 
 /* ══ Hábitos: objetivo, mínimo e não feito (23/12/2026) ══════════════════
-   ✓✓ objetivo cumprido (petróleo), ✓ mínimo (mostarda suave), ✕ não feito
-   (terracota fechado). Sem registro continua cinza-claro, para não confundir. */
+   ✓✓ objetivo cumprido (petróleo), ✓ mínimo (sálvia), ✕ não feito
+   (grená leve). Sem registro continua cinza-claro, para não confundir. */
 :root {
   --h-feito: #1f5c6b;
   --h-sobre-feito: #ffffff;
-  --h-minimo: #e2bd55;
-  --h-sobre-minimo: #4a3608;
-  --h-nao: #ad5f4e;
+  --h-minimo: #aad7a3;
+  --h-sobre-minimo: #1f4a1a;
+  --h-nao: #8e2f3c;
   --h-sobre-nao: #ffffff;
 }
 
@@ -5037,10 +5037,10 @@ h3.titulo-bloco,
   :root {
     --h-feito: #6db7c4;
     --h-sobre-feito: #121416;
-    --h-minimo: #d8b45c;
-    --h-sobre-minimo: #2a1f05;
-    --h-nao: #d28a7a;
-    --h-sobre-nao: #121416;
+    --h-minimo: #aad7a3;
+    --h-sobre-minimo: #1f4a1a;
+    --h-nao: #c76b77;
+    --h-sobre-nao: #2a0b10;
   }
 }
 
