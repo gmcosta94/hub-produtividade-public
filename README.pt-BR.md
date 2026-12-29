@@ -1,65 +1,59 @@
-# Hub de Produtividade
+# Munin
 
 [English](README.md) | **Português**
 
-**Um sistema pessoal de planejamento e hábitos, com as regras de negócio escritas em SQL e um assistente de IA que lê tudo e só propõe.**
+**Um sistema pessoal de planejamento e hábitos, com as regras de negócio escritas em SQL e um assistente de IA, o Huginn, que lê tudo e só propõe.**
 
 React + TypeScript (PWA) · Postgres/Supabase com RLS · Edge Functions em Deno · Claude API · Cloudflare
 
 <p align="center">
-  <img src="docs/imagens/plano-semana.png" alt="Plano semanal: objetivos do ciclo no alto e quadro Backlog, A fazer, Fazendo e Feito" width="860">
+  <img src="docs/imagens/hoje-computador.png" alt="Hoje: a única coisa do dia, os blocos do dia e os hábitos em construção e de rotina" width="860">
 </p>
 
-> Vitrine pública. O desenvolvimento acontece num repositório privado desde 16/11/2026 (36 commits até esta atualização); aqui ficam o código, os documentos de decisão e as telas, sem o conteúdo pessoal.
+> Vitrine pública. O desenvolvimento acontece num repositório privado desde 16/11/2026 (37 commits até esta atualização); aqui ficam o código, os documentos de decisão e as telas, sem o conteúdo pessoal.
 
 ## O problema
 
 Tarefas num app, hábitos num caderno, horas de foco em outro, notas soltas, metas espalhadas por planilhas. Cada ferramenta funciona sozinha, e nenhuma conversa com a outra. Pior: somando as regras de vários métodos de produtividade, o plano pedia dezenas de metas por mês. Cada uma cabia sozinha; o conjunto, não.
 
-O hub parte de uma ideia simples: **mapear tudo e se comprometer com pouco.** Ele guarda o mapa inteiro, mas limita quantas coisas podem estar em jogo ao mesmo tempo. Quando um limite é atingido, o banco recusa em vez de aceitar mais uma.
+O Munin parte de uma ideia simples: **mapear tudo e se comprometer com pouco.** Ele guarda o mapa inteiro, mas limita quantas coisas podem estar em jogo ao mesmo tempo. Quando um limite é atingido, o banco recusa ou avisa em vez de aceitar mais uma.
 
 ## O fluxo
 
-Tudo no hub é um fluxo só: o plano desce de escala, do longo prazo até a sessão de foco, e a revisão sobe.
+Tudo no app é um fluxo só: o plano desce de escala, do longo prazo até a sessão de foco, e a revisão sobe. São três escalas, cada uma com a sua única coisa: o ciclo (de tamanho variável), a sprint (uma ou duas semanas) e o dia.
 
 ```mermaid
 flowchart TB
-  subgraph Sistema["Sistema: regras e limites em cada escala"]
+  subgraph Sistema["Sistema: a Constituição (pilares e limites)"]
     direction TB
     Areas[Áreas da vida] --> Visao[Visão de longo prazo]
-    Areas --> Habitos[Hábitos]
-    Visao --> Ciclo[Plano do ciclo<br/>única coisa e objetivos]
-    Ciclo --> Semana[Plano semanal<br/>quadro e capacidade]
-    Semana --> Dia[Plano do dia<br/>destaque e espaços]
+    Areas --> Habitos[Hábitos<br/>em construção e rotina]
+    Visao --> Ciclo[Ciclo<br/>única coisa e objetivos]
+    Ciclo --> Sprint[Sprint<br/>quadro de tarefas]
+    Sprint --> Dia[Dia<br/>única coisa e blocos]
     Dia --> Foco[Sessões de foco]
     Ciclo --> Projetos
     Projetos --> Tarefas
-    Captura --> Tarefas
-    Captura --> Notas
-    Tarefas --> Semana
+    Entrada[Entrada] --> Tarefas
+    Entrada --> Notas[Notas: a Penseira]
+    Tarefas --> Sprint
     Habitos --> Dia
     Foco -. revisão .-> Dia
-    Dia -. revisão .-> Semana
-    Semana -. revisão .-> Ciclo
+    Dia -. revisão .-> Sprint
+    Sprint -. revisão .-> Ciclo
   end
 ```
 
-Cada elo se apoia num autor (Cal Newport, Gary Keller, Tiago Forte, David Allen, James Clear, entre outros), e a tela Sistema explica o mapa: o que cada parte faz, de onde vem na teoria, com o que se liga, onde entra a escolha da pessoa e quais regras valem.
+A tela Sistema é a "Constituição" do app: seis pilares, cada um apoiado num autor (Ali Abdaal, Cal Newport, Gary Keller, David Allen, Tiago Forte), os limites editáveis e um mapa clicável de como as peças se ligam. Ao lado fica o Arsenal de técnicas, que diz como cumprir cada pilar. A Constituição só muda por emenda, com o motivo escrito e o histórico guardado; o Arsenal muda a qualquer hora.
 
 ## Telas
 
 | | |
 |---|---|
-| ![Hoje no computador](docs/imagens/hoje-computador.png) | ![Sistema: o mapa do hub](docs/imagens/sistema-mapa.png) |
-| **Hoje**: tamanho do dia, a única coisa, espaços de tarefa contados, hábitos por peso e sessão de foco. | **Sistema**: a "Constituição" do hub como mapa clicável, com a base teórica de cada parte e os limites editáveis. |
-| ![Semana base do ciclo](docs/imagens/ciclo-semana-base.png) | ![Conferência do ciclo](docs/imagens/ciclo-conferencia.png) |
-| **Plano do ciclo, passo 1**: a semana base. Os blocos reservados ao ciclo viram a capacidade da semana. | **Plano do ciclo, passo 6**: cada regra do Sistema conferida contra o plano, calculada no banco. |
-
-<p align="center">
-  <img src="docs/imagens/historico-de-foco.png" alt="Histórico de horas de foco e estudo por semana" width="860">
-</p>
-
-**Histórico de foco e estudo**: horas por semana, por tipo e por área, com a parte feita em sessões longas.
+| ![Quadro da sprint](docs/imagens/sprint.png) | ![Página de uma área](docs/imagens/area.png) |
+| **Projetos e Tarefas**: o quadro da sprint (Backlog, A fazer, Fazendo, Em revisão e Feito), um contexto por vez, profissional ou pessoal, cada um com os seus limites. | **Área**: a visão de longo prazo, o modo (em foco, manutenção ou pausa), o padrão mínimo, os hábitos da semana e os projetos ligados. |
+| ![Sistema: como as peças se ligam](docs/imagens/sistema-mapa.png) | ![Huginn, o assistente](docs/imagens/huginn.png) |
+| **Sistema**: o mapa das peças ao lado dos limites. | **Huginn**: uma conversa que lê o app por ferramentas e, quando faz sentido, deixa uma proposta para a pessoa aceitar ou recusar. |
 
 <p align="center">
   <img src="docs/imagens/hoje-celular.png" alt="Hoje no celular" width="260">
@@ -67,16 +61,20 @@ Cada elo se apoia num autor (Cal Newport, Gary Keller, Tiago Forte, David Allen,
   <img src="docs/imagens/habitos-celular.png" alt="Hábitos no celular" width="260">
 </p>
 
-No celular, o app é instalável (PWA), com abas no rodapé e uma coluna por vez.
+No celular, o app é instalável (PWA), com abas no rodapé e uma coluna por vez. Todas as telas usam dados fictícios.
 
 ## Decisões de engenharia
 
-**Regra de negócio mora no banco.** O app não decide se um dia conta para a meta da semana, se cabe mais uma área em foco ou quantas horas o ciclo tem. Isso é SQL: views para leitura, funções para escrita e gatilhos para os limites. O app lê `v_*`, chama funções e, quando o banco recusa com `raise exception`, mostra a mensagem que já vem escrita para a pessoa.
+**Regra de negócio mora no banco.** O app não decide se um dia conta para a meta da semana, se cabe mais uma área em foco ou onde a sprint começa. Isso é SQL: views para leitura, funções para escrita e gatilhos para os limites. O app lê `v_*`, chama funções e, quando o banco recusa com `raise exception`, mostra a mensagem que já vem escrita para a pessoa.
 
-- 14 migrations numeradas, sem ORM: 22 tabelas, 10 views, 37 funções e 12 gatilhos.
-- Toda tabela tem row-level security; sem login, a API não lê nada.
-- Exemplos de regra: no máximo 2 áreas em foco e 2 objetivos por área, mais de 3 tarefas em "Fazendo" deixa a coluna em vermelho em vez de travar, tarefa com dia no passado volta para o mapa em vez de virar "atrasada", e a capacidade da semana é a soma dos blocos reservados ao ciclo (mantida por gatilho).
-- `conferir_ciclo()` devolve cada regra do Sistema com valor, limite e se está dentro: a tela de conferência só desenha o resultado.
+- 23 migrations numeradas, sem ORM: 23 tabelas, 11 views, 42 funções e 33 gatilhos.
+- Toda tabela tem row-level security; sem login, a API não lê nada. Toda view usa `security_invoker`.
+- Exemplos de regra:
+  - No máximo 2 áreas em foco no ciclo e 3 hábitos em construção: para adotar um novo, outro passa para a rotina. Esses limites travam.
+  - "Fazendo" tem limite por contexto (3 no profissional, 2 no pessoal), e os projetos ativos também. Passar do limite deixa a coluna em vermelho em vez de travar; "Em revisão" fica fora da conta, porque o trabalho já saiu das mãos da pessoa.
+  - Na virada da sprint, o que estava em Fazendo ou Em revisão continua na sprint nova, e o que estava em A fazer volta para o backlog. É uma view (`v_tarefa`), não uma rotina noturna: nada é gravado até a pessoa mexer no cartão.
+  - Um hábito tem objetivo e versão mínima. O mínimo conta para a semana, e não existe sequência de dias a quebrar.
+- `sprint_de(dia)` e `inicio_da_semana(dia)` são as únicas definições de sprint e de semana (de domingo a sábado); o app e o assistente usam as duas.
 
 **Uma camada semântica para pessoas e para a IA.** As mesmas views que a tela usa alimentam o assistente: `revisao_da_semana()` devolve a semana inteira em JSON, e a meta semanal de um hábito tem uma única definição (`v_habito_registro`), usada por todos.
 
@@ -84,10 +82,21 @@ No celular, o app é instalável (PWA), com abas no rodapé e uma coluna por vez
 
 - **Revisão da semana**: saída estruturada (JSON Schema), validada antes de chegar à tela. No máximo 3 observações e 3 propostas, todo número citado precisa existir nos dados, e os ids e valores propostos são conferidos contra o catálogo.
 - **Conversa**: 9 ferramentas de leitura com esquema estrito (semana, área, hábito, foco, projeto, notas, Sistema...) e uma ferramenta `propor`. O laço tem limite de rodadas, e o histórico é guardado exatamente como volta da API.
-- Nada muda no hub sem a pessoa aceitar: a proposta vira mudança por `decidir_proposta()`, com o login de quem decide, e os gatilhos de limite continuam valendo.
+- Nada muda no app sem a pessoa aceitar: a proposta vira mudança por `decidir_proposta()`, com o login de quem decide, e os gatilhos de limite continuam valendo.
 - A chave da API fica só nos segredos do Supabase; a autenticação é conferida no código da função.
 
-**Leveza como requisito de produto.** Toda função nova passa por uma pergunta: ela reduz compromissos simultâneos ou acrescenta cobrança? Por isso não há sequência de dias a quebrar, existe o "dia mínimo", a versão mínima de um hábito conta, e o plano usa só 70% das horas livres.
+**Leveza como requisito de produto.** Toda função nova passa por uma pergunta: ela reduz compromissos simultâneos ou acrescenta cobrança? Por isso não há metas mensais nem sequências, o mínimo de um hábito conta, o limite de Fazendo avisa em vez de punir, e cada escala tem uma única coisa.
+
+## Nome e identidade
+
+**Munin** e **Huginn** são os corvos de Odin: memória e pensamento. O app guarda; o assistente pensa e propõe. No menu, as telas têm nomes sérios (Hoje, Hábitos, Notas); dentro delas, a metáfora pode aparecer no título: Notas é a **Penseira**.
+
+A identidade visual, "Papel e petróleo", segue poucas regras:
+
+- neutros quentes e **uma única cor de ação** (petróleo) em todas as telas;
+- âmbar só para a única coisa, grená só para limite passado;
+- a cor de cada área aparece só no ícone, no ponto e no topo da página da área;
+- títulos em Bricolage Grotesque, texto em Inter, e as instruções vão para um ⓘ em vez de ficarem soltas na tela.
 
 ## Como o projeto é tocado
 
@@ -140,4 +149,4 @@ O app abre em `http://localhost:5174`, apontando para o banco local, com um usu�
 
 ## Estado
 
-Em uso e em construção. Próximos passos: sessões de foco ligadas às tarefas e revisões amarradas (fim do dia, sexta e fim do ciclo) com o assistente.
+Em uso diário e em construção. Próximos passos: trazer as notas antigas para a Penseira, com pastas e ligações a áreas e projetos, e amarrar as revisões (fim do dia, fim da sprint e fim do ciclo) com o Huginn.
