@@ -67,7 +67,7 @@ npm --prefix app run build && npm --prefix app run lint
 - Backup: `scripts/backup.sh` exporta os dados da nuvem para `dados/backups/` (fora do git), sem senha; `--testar` restaura num banco temporário local e confere tabela por tabela; `--local` exporta o banco local. O `pg_dump` roda fora do Docker porque, dentro do contêiner, a resolução de nomes falha nesta máquina.
 - App: no Cloudflare (Workers com arquivos estáticos, `app/wrangler.jsonc`), publicado a cada push na `main`. No Cloudflare, o diretório raiz do build é `app`. As variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (a chave publicável do projeto) ficam nas configurações de build do Cloudflare, não no repositório.
 - O trabalho acontece em branch; a `main` é o que está publicado.
-- Vitrine pública: este repositório é privado; `scripts/publicar_vitrine.sh` copia a `main` para `gmcosta94/hub-produtividade-public`, sem o briefing, o `docs/03-fase-1.md`, a pasta `.claude` e o próprio script, trocando trechos pessoais e recusando termos vetados. Rodar depois de publicar algo que deva aparecer lá.
+- Vitrine pública: este repositório é privado; `scripts/publicar_vitrine.sh` copia a `main` para `gmcosta94/hub-produtividade-public`, sem o briefing, o `docs/03-fase-1.md`, a pasta `.claude` e o próprio script, trocando trechos pessoais e recusando termos vetados. Roda sempre, sem perguntar, logo depois de cada publicação na `main` (decisão de 30/12/2026); se a mudança aparece no README ou nas telas, atualizar os dois READMEs (inglês e português) e as imagens de `docs/imagens` no mesmo lote, com dados fictícios.
 - Acesso: o usuário é criado no painel do Supabase e incluído em `membro`. Sem login, a API não lê nenhuma tabela (testado em 16/11/2026).
 
 ## Estrutura

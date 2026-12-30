@@ -10,7 +10,7 @@ React + TypeScript (PWA) · Postgres/Supabase with RLS · Deno Edge Functions ·
   <img src="docs/imagens/hoje-computador.png" alt="Today: the one thing for the day, the day's time blocks and the habits being built and on routine" width="860">
 </p>
 
-> Public showcase. Development happens in a private repository since November 16, 2026 (40 commits as of this update); this one holds the code, the decision documents and the screens, without personal content.
+> Public showcase. Development happens in a private repository since November 16, 2026 (41 commits as of this update); this one holds the code, the decision documents and the screens, without personal content.
 
 ## The problem
 

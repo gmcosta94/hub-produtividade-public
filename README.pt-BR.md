@@ -10,7 +10,7 @@ React + TypeScript (PWA) · Postgres/Supabase com RLS · Edge Functions em Deno 
   <img src="docs/imagens/hoje-computador.png" alt="Hoje: a única coisa do dia, os blocos do dia e os hábitos em construção e de rotina" width="860">
 </p>
 
-> Vitrine pública. O desenvolvimento acontece num repositório privado desde 16/11/2026 (40 commits até esta atualização); aqui ficam o código, os documentos de decisão e as telas, sem o conteúdo pessoal.
+> Vitrine pública. O desenvolvimento acontece num repositório privado desde 16/11/2026 (41 commits até esta atualização); aqui ficam o código, os documentos de decisão e as telas, sem o conteúdo pessoal.
 
 ## O problema
 
