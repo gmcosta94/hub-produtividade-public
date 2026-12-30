@@ -10,7 +10,7 @@ React + TypeScript (PWA) · Postgres/Supabase with RLS · Deno Edge Functions ·
   <img src="docs/imagens/hoje-computador.png" alt="Today: the one thing for the day, the day's time blocks and the habits being built and on routine" width="860">
 </p>
 
-> Public showcase. Development happens in a private repository since November 16, 2026 (37 commits as of this update); this one holds the code, the decision documents and the screens, without personal content.
+> Public showcase. Development happens in a private repository since November 16, 2026 (40 commits as of this update); this one holds the code, the decision documents and the screens, without personal content.
 
 ## The problem
 
@@ -127,17 +127,22 @@ docs/                 decisions and specifications (in Portuguese)
 
 ## Running locally
 
-You need Docker (or Colima), the Supabase CLI and Node.
+You need [Docker](https://docker.com) running and [Node](https://nodejs.org) 22 or newer. One command does the rest:
 
 ```bash
-supabase start
-supabase db reset
-scripts/preparar_app_local.sh
-npm --prefix app install
-npm --prefix app run dev
+git clone https://github.com/gmcosta94/hub-produtividade-public.git
+cd hub-produtividade-public
+node scripts/experimentar.mjs
 ```
 
-The app opens at `http://localhost:5174`, pointing at the local database, with a test user created by the script.
+It starts the database on your computer, loads a fictional cycle in progress, creates a test user, installs the app and opens the browser at `http://localhost:5174`. The e-mail and password are printed in the terminal. The first run downloads the Supabase images, about 5 GB on disk; after that it takes seconds.
+
+- `node scripts/experimentar.mjs --zerado` starts without the fictional data. It applies to a new database: anything already loaded is kept.
+- `node scripts/experimentar.mjs --parar` shuts the database down and keeps what you did.
+
+Nothing leaves your computer. Tested on macOS; not yet on Windows or Linux. The app is in Portuguese.
+
+Huginn shows up on screen but does not answer in this copy: it depends on a cloud function and an Anthropic API key.
 
 ## Documents
 

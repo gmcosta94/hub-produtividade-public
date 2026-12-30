@@ -10,7 +10,7 @@ React + TypeScript (PWA) · Postgres/Supabase com RLS · Edge Functions em Deno 
   <img src="docs/imagens/hoje-computador.png" alt="Hoje: a única coisa do dia, os blocos do dia e os hábitos em construção e de rotina" width="860">
 </p>
 
-> Vitrine pública. O desenvolvimento acontece num repositório privado desde 16/11/2026 (37 commits até esta atualização); aqui ficam o código, os documentos de decisão e as telas, sem o conteúdo pessoal.
+> Vitrine pública. O desenvolvimento acontece num repositório privado desde 16/11/2026 (40 commits até esta atualização); aqui ficam o código, os documentos de decisão e as telas, sem o conteúdo pessoal.
 
 ## O problema
 
@@ -127,17 +127,22 @@ docs/                 decisões e especificações
 
 ## Rodar localmente
 
-Precisa de Docker (ou Colima), do Supabase CLI e do Node.
+Precisa de [Docker](https://docker.com) aberto e [Node](https://nodejs.org) 22 ou mais novo. Um comando faz o resto:
 
 ```bash
-supabase start
-supabase db reset
-scripts/preparar_app_local.sh
-npm --prefix app install
-npm --prefix app run dev
+git clone https://github.com/gmcosta94/hub-produtividade-public.git
+cd hub-produtividade-public
+node scripts/experimentar.mjs
 ```
 
-O app abre em `http://localhost:5174`, apontando para o banco local, com um usuário de teste criado pelo script.
+Ele sobe o banco no seu computador, carrega um ciclo fictício em andamento, cria um usuário de teste, instala o app e abre o navegador em `http://localhost:5174`. O e-mail e a senha aparecem no terminal. Na primeira vez o Docker baixa as imagens do Supabase, cerca de 5 GB em disco; depois leva segundos.
+
+- `node scripts/experimentar.mjs --zerado` começa sem os dados fictícios. Vale para um banco novo: o que já foi carregado não é apagado.
+- `node scripts/experimentar.mjs --parar` desliga o banco e guarda o que você fez.
+
+Nada sai do seu computador. Testado no macOS; no Windows e no Linux ainda não.
+
+O Huginn aparece na tela, mas não responde nessa cópia: ele depende de uma função na nuvem e de uma chave da API da Anthropic.
 
 ## Documentos
 
